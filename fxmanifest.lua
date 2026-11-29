@@ -1,6 +1,5 @@
 fx_version 'cerulean'
 game 'gta5'
-dependency 'kora_lib'
 
 name 'kora_phone'
 author 'Kora Team'
