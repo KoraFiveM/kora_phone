@@ -4,7 +4,7 @@ KoraPhone.Services.Items = Items
 
 local GROUP = { note = 'notes', alarm = 'alarms', station = 'stations' }
 
-local function invalid(message) return PhoneError(PhoneConstants.Errors.INVALID_INPUT, message) end
+local invalid = PhoneInvalid
 
 -- Everything a phone keeps, grouped for the bootstrap: { notes = {}, alarms = {}, stations = {} }.
 function Items.forDevice(deviceId)
@@ -27,7 +27,10 @@ function Items.save(source, payload)
     if not item then return invalid(validationError) end
     local repo = KoraPhone.Repositories.Items
     if not repo.exists(device.id, kind, item.id) and repo.count(device.id, kind) >= Config.Server.Items[kind] then
-        return PhoneError(PhoneConstants.Errors.CONFLICT, ('You can keep up to %d %s'):format(Config.Server.Items[kind], GROUP[kind]))
+        return PhoneError(
+            PhoneConstants.Errors.CONFLICT,
+            ('You can keep up to %d %s'):format(Config.Server.Items[kind], GROUP[kind])
+        )
     end
     if not repo.upsert(device.id, kind, item.id, json.encode(item)) then
         return PhoneError(PhoneConstants.Errors.INTERNAL, 'Unable to save')

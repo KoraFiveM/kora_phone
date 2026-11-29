@@ -42,6 +42,15 @@ local function setup(config)
     _G.GetEntityBoneIndexByName = function(_, name) return name end
     _G.SetEntityCollision = function() end
     _G.DetachEntity = function() end
+    _G.SetEntityAsMissionEntity = function() end
+    -- Objects already in the world when animations.lua loads: { id, script, attached }.
+    _G.worldObjects = _G.worldObjects or {}
+    _G.PlayerPedId = function() return 1 end
+    _G.GetGamePool = function() local ids = {}; for _, o in ipairs(worldObjects) do ids[#ids + 1] = o.id end; return ids end
+    _G.IsEntityAttachedToEntity = function(e) for _, o in ipairs(worldObjects) do if o.id == e then return o.attached end end; return false end
+    _G.GetEntityScript = function(e) for _, o in ipairs(worldObjects) do if o.id == e then return o.script end end end
+    _G.GetEntityModel = function(e) for _, o in ipairs(worldObjects) do if o.id == e then return o.model end end end
+    _G.joaat = function(name) return name end
     _G.DeleteEntity = function(e) ent[e] = nil; deleted[#deleted + 1] = e end
     _G.CreateObject = function(hash) local id = 100 + #props + 1; ent[id] = true; props[#props + 1] = { id = id, hash = hash }; return id end
     _G.AttachEntityToEntity = function(e, _, bone, ox, oy, oz) props[#props].bone, props[#props].ox = bone, ox end
@@ -121,6 +130,44 @@ test("an active call switches to the call pose without a second prop", function(
     equal(played[3].clip, "cellphone_text_read_base")
 end)
 
+test("the held handset model picks its prop, and a late bootstrap swaps it", function()
+    setup({ model = "prop_npc_phone_02" })
+    KoraPhone.Animations.Start()
+    equal(props[1].hash, "prop_npc_phone_02")
+    KoraPhone.State.initialData = { device = { model = "flip" } }
+    tick()
+    equal(props[2].hash, "kora_phone_flip")
+    equal(livingProps(), 1)
+    equal(KoraPhone.State.phoneObject, props[2].id)
+    KoraPhone.State.initialData = { device = { model = "fold" } }
+    tick()
+    equal(props[3].hash, "kora_phone_fold")
+    KoraPhone.State.initialData = { device = { model = "standard" } }
+    tick()
+    equal(props[4].hash, "kora_phone_standard")
+    equal(livingProps(), 1)
+end)
+
+test("closing the phone while the prop model loads leaves no prop behind", function()
+    setup({})
+    Kora.stream.loadModel = function(model, cb) KoraPhone.Animations.Stop(); cb(model); return true end
+    KoraPhone.Animations.Start()
+    equal(#props, 0)
+    equal(livingProps(), 0)
+end)
+
+test("a restart clears a prop the previous instance left in the hand, and only that", function()
+    _G.worldObjects = {
+        { id = 900, script = nil, attached = true, model = "kora_phone_flip" },           -- orphaned by the old instance
+        { id = 901, script = "emotes", attached = true, model = "prop_npc_phone_02" },   -- another resource's phone
+        { id = 902, script = nil, attached = false, model = "kora_phone_standard" },    -- not in the hand
+        { id = 903, script = nil, attached = true, model = "prop_cs_burger_01" },       -- not a phone
+    }
+    setup({})
+    _G.worldObjects = {}
+    equal(table.concat(deleted, ","), "900")
+end)
+
 test("an incoming ringing call keeps the text pose", function()
     setup({})
     KoraPhone.Animations.Start()
@@ -185,6 +232,95 @@ test("resource stop cleans up", function()
     equal(livingProps(), 1)
     handlers.onClientResourceStop("kora_phone-stevie")
     equal(livingProps(), 0)
+end)
+
+-- Attach bone: Config.Animation.bone is text. Digits mean a bone index, anything else a bone name.
+local function boneCalls(bone)
+    setup({ bone = bone })
+    local calls = {}
+    _G.GetPedBoneIndex = function(_, index) calls[#calls + 1] = { "index", index }; return "idx:" .. tostring(index) end
+    _G.GetEntityBoneIndexByName = function(_, name) calls[#calls + 1] = { "name", name }; return "name:" .. name end
+    KoraPhone.Animations.Start()
+    return calls, props[1]
+end
+
+test("a numeric bone string attaches by index", function()
+    local calls, prop = boneCalls("28422")
+    equal(#calls, 1)
+    equal(calls[1][1], "index")
+    equal(calls[1][2], 28422)
+    equal(math.type(calls[1][2]), "integer")
+    equal(prop.bone, "idx:28422")
+end)
+
+test("a numeric bone value attaches by index", function()
+    local calls, prop = boneCalls(28422)
+    equal(#calls, 1)
+    equal(calls[1][1], "index")
+    equal(calls[1][2], 28422)
+    equal(prop.bone, "idx:28422")
+end)
+
+test("a bone name attaches by name", function()
+    local calls, prop = boneCalls("PH_R_Hand")
+    equal(#calls, 1)
+    equal(calls[1][1], "name")
+    equal(calls[1][2], "PH_R_Hand")
+    equal(prop.bone, "name:PH_R_Hand")
+end)
+
+-- Schema: tests/config_shim.lua does NOT validate, so this loads the REAL kora_lib consumer
+-- ([pre]/kora_lib/modules/config/consumer.lua) with stubbed natives and runs config/shared.lua through it.
+-- The bone field's default is swapped for each candidate; define() asserts on an invalid default.
+local koraLibConsumer = root .. "/../../[pre]/kora_lib/modules/config/consumer.lua"
+local function haveKoraLib()
+    local handle = io.open(koraLibConsumer, "r")
+    if handle then handle:close() end
+    return handle ~= nil
+end
+
+local function defineWithBone(candidate)
+    local saved = { Kora = _G.Kora, Config = _G.Config, name = _G.GetCurrentResourceName, dup = _G.IsDuplicityVersion,
+        load = _G.LoadResourceFile }
+    _G.GetCurrentResourceName = function() return "kora_phone" end
+    _G.IsDuplicityVersion = function() return true end
+    _G.LoadResourceFile = function() return nil end
+    local ok, err = pcall(function()
+        local consumer = assert(loadfile(koraLibConsumer))
+        local real = consumer()({ config_register = function() return true end })
+        local wrapped = setmetatable({}, { __index = real })
+        wrapped.string = function(value, options)
+            if options and options.label == "Attach bone (index or name)" then value = candidate end
+            return real.string(value, options)
+        end
+        _G.Kora = { config = wrapped }
+        dofile(root .. "/config/shared.lua")
+        assert(_G.Config.Animation.bone == candidate, "bone default was not applied")
+    end)
+    _G.Kora, _G.Config, _G.GetCurrentResourceName, _G.IsDuplicityVersion, _G.LoadResourceFile =
+        saved.Kora, saved.Config, saved.name, saved.dup, saved.load
+    return ok, err
+end
+
+test("config schema (real kora_lib validator) accepts '28422' and 'PH_R_Hand'", function()
+    if not haveKoraLib() then
+        io.write("SKIP real kora_lib validator: " .. koraLibConsumer .. " not found (CI clones kora_lib there)\n")
+        return
+    end
+    local ok, err = defineWithBone("28422")
+    assert(ok, tostring(err))
+    ok, err = defineWithBone("PH_R_Hand")
+    assert(ok, tostring(err))
+end)
+
+test("config schema (real kora_lib validator) rejects 'bad bone!'", function()
+    if not haveKoraLib() then
+        io.write("SKIP real kora_lib validator: " .. koraLibConsumer .. " not found (CI clones kora_lib there)\n")
+        return
+    end
+    local ok, err = defineWithBone("bad bone!")
+    assert(not ok, "expected the schema to reject 'bad bone!'")
+    assert(tostring(err):find("format", 1, true) or tostring(err):find("nvalid", 1, true), tostring(err))
 end)
 
 io.write(("animations: %d passed, %d failed\n"):format(passed, failed))

@@ -1,0 +1,1 @@
+server/main.lua:only remaining print is the /phonereset console reply (operator command reply meant for the console)
