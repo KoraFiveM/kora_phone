@@ -2,7 +2,7 @@
 
 **Three handsets. One connected city.**
 
-A FiveM phone system with distinct Standard, Flip and Fold interfaces, physical handset identities, removable SIMs and cloud recovery. Built for the Kora framework.
+A FiveM phone system with distinct Standard, Flip and Fold interfaces, physical handset identities, removable SIMs and cloud recovery. Built by Stevie for the Kora framework.
 
 ## Meet the handsets
 
