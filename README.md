@@ -1,8 +1,8 @@
-# Kore Phone
+# kora_phone
 
 **Three handsets. One connected city.**
 
-A FiveM phone system with distinct Standard, Flip and Fold interfaces, physical handset identities, removable SIMs and cloud recovery. Built from Stevie for the custom **`[v2]` Kora stack**.
+A FiveM phone system with distinct Standard, Flip and Fold interfaces, physical handset identities, removable SIMs and cloud recovery. Built for the Kora framework.
 
 ## Meet the handsets
 
@@ -50,7 +50,7 @@ System Mail is character-owned, so job offers, billing messages and activity not
 
 ## Requirements
 
-Use the resource names below. The phone integrates with the Kora `[v2]` APIs.
+Use the resource names below. The normal install path is the [Kora installer](https://github.com/KoraFiveM/kora-installer) or the [txAdmin recipe](https://github.com/KoraFiveM/txAdminRecipe).
 
 | Resource/service | Used for |
 |---|---|
