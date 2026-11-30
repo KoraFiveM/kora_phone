@@ -173,6 +173,6 @@ Every app listed above ships in this release, including Pulse, Flash, Market, Ba
 
 Battery, physical damage, account-based Wi-Fi calling and technician crafting/wiping/SIM-hacking gameplay are deferred.
 
-Run `LUA=lua5.4 bash test/run.sh` for the scripted checks (see [tests/README.md](tests/README.md)). Before production deployment, verify native calls/video, provider uploads and backup/rollback on an isolated copy of your server. Shop locations, permissions and hotspot routing buckets must match your setup.
+Run `LUA=lua5.4 bash .workspace/test/run.sh` for the scripted checks (see [tests/README.md](tests/README.md)). Before production deployment, verify native calls/video, provider uploads and backup/rollback on an isolated copy of your server. Shop locations, permissions and hotspot routing buckets must match your setup.
 
 Full documentation: see [docs/](docs/index.md).
