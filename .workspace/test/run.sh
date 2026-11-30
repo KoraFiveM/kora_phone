@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Runs the whole kora_phone test suite and prints a summary table. Non-zero exit when anything fails.
-#   LUA=lua5.4 bash test/run.sh     (LUA defaults to lua5.4)
+#   LUA=lua5.4 bash .workspace/test/run.sh     (LUA defaults to lua5.4)
 # Order: Lua tests, Node contract tests, print guard, SDK tests, web typecheck.
 # The SDK and web steps need node_modules (npm ci); they are SKIPPED with a message when it is absent.
 set -uo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 lua_bin="${LUA:-lua5.4}"
 cd "$root" || exit 1
 
@@ -50,7 +50,7 @@ for file in tests/*.test.js; do
     record "$file" node "$file"
 done
 
-record "test/no_raw_print.lua" "$lua_bin" test/no_raw_print.lua
+record ".workspace/test/no_raw_print.lua" "$lua_bin" .workspace/test/no_raw_print.lua
 
 if [ -d sdk/node_modules ]; then
     record "sdk: npm test" bash -c 'cd sdk && npm test'
