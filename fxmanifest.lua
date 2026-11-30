@@ -1,11 +1,10 @@
 fx_version 'cerulean'
 game 'gta5'
-dependency 'kora_lib'
 
 name 'kora_phone'
 author 'Kora Team'
 description 'Server-authoritative Kora phone'
-version '0.0.1-dev.3'
+version '1.0.0'
 
 lua54 'yes'
 
