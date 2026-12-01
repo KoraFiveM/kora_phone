@@ -89,7 +89,7 @@ Kora.config.extend({
                 serverEvent = C.string('', { label = 'Server event', maxLength = 128, description = 'Server event called with the verified context table.' }),
             }), { keyType = 'string' }), {
                 label = 'Job actions', keyType = 'string', live = true,
-                description = 'Allowlisted job actions: job name, then action id, then the action settings (see docs/banking-jobs.md). A handler function cannot be edited here; assign it in Lua after the config loads.',
+                description = 'Allowlisted job actions: job name, then action id, then the action settings (see .workspace/docs/banking-jobs.md). A handler function cannot be edited here; assign it in Lua after the config loads.',
             }),
         }),
 
@@ -166,7 +166,7 @@ Kora.config.extend({
             CoordsColumn = C.string('coords', { label = 'House coords column', pattern = '^[%w_]+$', maxLength = 64, description = 'Column in the locations table holding the coordinates.' }),
         }, { advanced = true }),
 
-        -- Photos and video clips. See docs/media-storage.md. The Fivemanage token goes in the
+        -- Photos and video clips. See .workspace/docs/media-storage.md. The Fivemanage token goes in the
         -- kora_fivemanage_token convar, which wins over Fivemanage.Token.
         Media = C.object({
             Provider = C.enum('fivemanage', {
@@ -177,7 +177,7 @@ Kora.config.extend({
                     { value = 'external', label = 'External broker' },
                     { value = 'fivemanage', label = 'Fivemanage' },
                 },
-                description = 'Where photos and video clips are stored. See docs/media-storage.md.',
+                description = 'Where photos and video clips are stored. See .workspace/docs/media-storage.md.',
             }),
             TokenTtlSeconds = C.integer(120, { label = 'Upload ticket lifetime (s)', min = 10, max = 3600, live = true, advanced = true, description = 'How long an upload ticket stays valid.' }),
             MaxBytes = C.integer(8 * 1024 * 1024, { label = 'Largest photo (bytes)', min = 1024, max = 100 * 1024 * 1024, live = true, description = 'Photo size ceiling.' }),

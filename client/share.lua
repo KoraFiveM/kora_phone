@@ -109,7 +109,7 @@ RegisterNetEvent('kora_phone:client:share:request', function(data)
         expiresIn = math.max(1, math.min(120, tonumber(data.expiresIn) or 30)),
         shareBack = data.shareBack == true,
     }
-    -- Down or behind another resource's camera: no prompt, the request simply expires.
+    -- Down or behind another resource's camera: no prompt, the request expires.
     if KoraPhone.Unavailable() or KoraPhone.UiBlocked() then return end
     PlaySoundFrontend(-1, 'Text_Arrive_Tone', 'Phone_SoundSet_Default', true)
     if KoraPhone.State.open then
