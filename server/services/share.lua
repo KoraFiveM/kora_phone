@@ -116,7 +116,7 @@ function Share.offer(source, payload)
         expiresAt = now + expires,
     }
 
-    -- Someone who blocked this number (or is blocked by it) never sees the request; to the sharer it simply
+    -- Someone who blocked this number (or is blocked by it) never sees the request; to the sharer it
     -- goes unanswered, so a block is not revealed.
     local ok, targetDevice = pcall(KoraPhone.Handsets.current, target, false)
     local blocked = ok and targetDevice and KoraPhone.Repositories.Blocks.isEitherBlocked(targetDevice.id, device.id)

@@ -65,11 +65,11 @@ npm run dev --prefix web
 npm run build --prefix web
 ```
 
-Rebuild before deploying UI changes. `npm test --prefix web` runs the contract tests under `tests/`. Voice, game cameras, inventory and hosted media need a FiveM server; the standalone preview uses demonstration data. The `docs/images` folder holds the preview screenshots used by the README.
+Rebuild before deploying UI changes. `npm test --prefix web` runs the contract tests under `.workspace/test/`. Voice, game cameras, inventory and hosted media need a FiveM server; the standalone preview uses demonstration data. The `docs/images` folder holds the preview screenshots used by the README.
 
 ## App host
 
-Third-party apps run in a sandboxed iframe at `https://cfx-nui-resource/entry` with `sandbox="allow-scripts allow-same-origin allow-forms"` and `referrerpolicy="no-referrer"`. The host lives in `web/src/apps/custom/CustomApps.tsx`; its pure logic is in `web/src/sdk/` (protocol, permission gate, router, theme collector) and is covered by `tests/customapps-host.test.js`.
+Third-party apps run in a sandboxed iframe at `https://cfx-nui-resource/entry` with `sandbox="allow-scripts allow-same-origin allow-forms"` and `referrerpolicy="no-referrer"`. The host lives in `web/src/apps/custom/CustomApps.tsx`; its pure logic is in `web/src/sdk/` (protocol, permission gate, router, theme collector) and is covered by `.workspace/test/customapps-host.test.js`.
 
 - Messages use the envelope with fields `kora` set to `phone`, `v` set to `1`, `id`, `type` and `payload`. The host only accepts a message whose source is the iframe window and whose origin is the app origin, and drops anything else.
 - Requests are `ready`, `callback`, `notify`, `storage.get`, `storage.set`, `storage.remove`, `contacts.list`, `contacts.save`, `close`, `setTitle`, `haptic` and `getContext`. Each gets a response with `ok` and either `payload` or `error` (code and message). Requests time out after 15 seconds with the code `TIMEOUT`, and at most 32 can be pending.

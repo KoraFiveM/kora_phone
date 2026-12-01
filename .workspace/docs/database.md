@@ -9,7 +9,7 @@ sidebar_position: 13
 
 ## Where the SQL lives
 
-All queries run through `Kora.sql` and live in `server/repositories/`. Services, handlers and the handset files call repositories only; `tests/schema-manifest.test.js` fails when SQL appears anywhere else. The SDK storage table has its own repository, `server/sdk/storage_repository.lua`. `server/integrations/database.lua` holds the small shared helpers (`rows`, `row`, `value`, `number`, `flag`, `write`, `changed`, `insert`, `transaction`) the repositories use.
+All queries run through `Kora.sql` and live in `server/repositories/`. Services, handlers and the handset files call repositories only; `.workspace/test/schema-manifest.test.js` fails when SQL appears anywhere else. The SDK storage table has its own repository, `server/sdk/storage_repository.lua`. `server/integrations/database.lua` holds the small shared helpers (`rows`, `row`, `value`, `number`, `flag`, `write`, `changed`, `insert`, `transaction`) the repositories use.
 
 | Repository | Owns |
 | --- | --- |

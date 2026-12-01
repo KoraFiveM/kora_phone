@@ -5,7 +5,7 @@ sidebar_position: 20
 
 # v1 acceptance tests
 
-A manual and automation plan for release testing. The scripted checks (`.workspace/test/run.sh`, see `tests/README.md`) cover only part of it.
+A manual and automation plan for release testing. The scripted checks (`.workspace/test/run.sh`, see `.workspace/test/README.md`) cover only part of it.
 
 ## Global release gates
 

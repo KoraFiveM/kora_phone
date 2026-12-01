@@ -33,7 +33,7 @@ Current version: see `version` in `fxmanifest.lua`.
 | [System mail](./system-mail.md) | Server-delivered mail and activity notes, plus the custom-app alias note |
 | [Security checklist](./security.md) | Security rules the code follows |
 | [Troubleshooting](./troubleshooting.md) | Common start-up and runtime problems |
-| [Acceptance tests](./acceptance-tests.md) | Manual release test plan (the scripted tests are in `tests/README.md`) |
+| [Acceptance tests](./acceptance-tests.md) | Manual release test plan (the scripted tests are in `.workspace/test/README.md`) |
 | [Roadmap](./roadmap.md) | What ships and what is deferred |
 
 ## Quick start

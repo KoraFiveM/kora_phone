@@ -56,7 +56,7 @@ function Messaging.send(source, payload)
         if not conversationId then return err end
         if KoraPhone.Repositories.Messages.conversationType(conversationId) == 'group' then
             for _, member in ipairs(KoraPhone.Repositories.Messages.otherMembers(conversationId, sender.id)) do
-                -- Someone who blocked the sender (or was blocked) simply isn't notified; the rest still get it.
+                -- Someone who blocked the sender (or was blocked) isn't notified; the rest still get it.
                 if not KoraPhone.Repositories.Blocks.isEitherBlocked(sender.id, member.id) then
                     recipients[#recipients + 1] = member
                 end

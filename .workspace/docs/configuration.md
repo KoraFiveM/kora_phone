@@ -33,7 +33,7 @@ Keep secrets out of shared and client files, which every player downloads. Secre
 
 ## Checking a change
 
-Lua tests run without FiveM, so `tests/config_shim.lua` stands in for `Kora.config` and returns the authored defaults. The shim does not validate. To validate the schema, load the config files through the real `kora_lib/modules/config/consumer.lua` with stubbed natives; an invalid default, bound or pattern fails immediately.
+Lua tests run without FiveM, so `.workspace/test/config_shim.lua` stands in for `Kora.config` and returns the authored defaults. The shim does not validate. To validate the schema, load the config files through the real `kora_lib/modules/config/consumer.lua` with stubbed natives; an invalid default, bound or pattern fails immediately.
 
 ## config/shared.lua
 
