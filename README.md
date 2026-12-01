@@ -18,14 +18,14 @@ Each handset has its own visual identity, with coordinated colors across the lau
 
 | Orchard One | Circuit Flip | Atlas Fold |
 |:---:|:---:|:---:|
-| <img src="docs/images/readme-orchard-one.png" alt="Orchard One dark home screen with dot-matrix clock" width="180"> | <img src="docs/images/readme-circuit-flip.png" alt="Circuit Flip open home screen in Lilac" width="180"> | <img src="docs/images/readme-atlas-fold.png" alt="Atlas Fold expanded home screen in Midnight" width="350"> |
+| <img src=".workspace/docs/images/readme-orchard-one.png" alt="Orchard One dark home screen with dot-matrix clock" width="180"> | <img src=".workspace/docs/images/readme-circuit-flip.png" alt="Circuit Flip open home screen in Lilac" width="180"> | <img src=".workspace/docs/images/readme-atlas-fold.png" alt="Atlas Fold expanded home screen in Midnight" width="350"> |
 
 <details>
 <summary>Flip cover and expanded conversations</summary>
 
 | Circuit Flip · closed | Atlas Fold · Messages |
 |:---:|:---:|
-| <img src="docs/images/readme-circuit-cover.png" alt="Closed Circuit Flip with clock, notifications and quick controls" width="240"> | <img src="docs/images/readme-atlas-messages.png" alt="Atlas Fold showing conversations beside an open message thread" width="400"> |
+| <img src=".workspace/docs/images/readme-circuit-cover.png" alt="Closed Circuit Flip with clock, notifications and quick controls" width="240"> | <img src=".workspace/docs/images/readme-atlas-messages.png" alt="Atlas Fold showing conversations beside an open message thread" width="400"> |
 
 </details>
 
@@ -34,7 +34,7 @@ Each handset has its own visual identity, with coordinated colors across the lau
 - **Calls and video:** kora_voice audio, accepted WebRTC video upgrades, in-game selfie/rear cameras and hang-up. Muting a call is not supported because kora_voice has no call-only mute.
 - **Everyday apps:** Contacts, Messages with photo attachments, Camera, Gallery, Maps, Mail, Notes, Weather, Calculator, Clock and Sound.
 - **Social, money and work apps:** Pulse and Flash (social, clips), Market (classifieds), Banking and the Wallet ID card (transfers through kora_banking), Services (jobs, duty and configured actions through kora_core), Garage (kora_core vehicles, kora_garages names), Property (your housing tables) and a moderation queue (off by default). Each can be switched off in `Config.Apps`.
-- **Third-party apps:** sandboxed iframe apps declared by manifest and built with `@kora/phone-sdk` (server-checked permissions, per-app storage and callbacks; see [docs/apps.md](docs/apps.md)), plus the lb-phone, sd-phone, 17mov_Phone, yseries and high-phone custom-app export aliases.
+- **Third-party apps:** sandboxed iframe apps declared by manifest and built with `@kora/phone-sdk` (server-checked permissions, per-app storage and callbacks; see [.workspace/docs/apps.md](.workspace/docs/apps.md)), plus the lb-phone, sd-phone, 17mov_Phone, yseries and high-phone custom-app export aliases.
 - **Personal security:** optional PINs, simulated character-based Face ID with a backup PIN, cloud backup/restore and recovery codes.
 - **Physical ownership:** multiple handsets, one selected phone, removable SIMs and persistent serials that stay with the inventory items.
 - **City services:** configured NPC and authorised business counters, handset/SIM sales, SIM replacement, account recovery, resale and public/private Wi-Fi.
@@ -87,7 +87,7 @@ Keep one phone provider enabled. Stop the previous phone before starting this re
 
 The tables are declared in `server/schema.lua` and `server/sdk/schema.lua` and created by `Kora.sql.ensureTables` at start. There are no SQL files and no migrations.
 
-See [deployment and rollback](docs/three-handsets.md) for backups.
+See [deployment and rollback](.workspace/docs/three-handsets.md) for backups.
 
 ### 3. Configure your city
 
@@ -98,7 +98,7 @@ See [deployment and rollback](docs/three-handsets.md) for backups.
 | [config/server.lua](config/server.lua) | Rate limits, banking, jobs, PIN lockout, wallet, garage and property sources, media provider and limits, calls, STUN and video configuration |
 | `config.local.lua` | Your overrides, written by the in-game `/config` editor (ACE `kora_lib.config.edit`); you can also edit it by hand. Never committed |
 
-See [docs/configuration.md](docs/configuration.md) for every option. [config/client.lua](config/client.lua) is only a note.
+See [.workspace/docs/configuration.md](.workspace/docs/configuration.md) for every option. [config/client.lua](config/client.lua) is only a note.
 
 Circuit Mobile counters are preset at the Digital Den doors (Vinewood, Mirror Park, Sinner St) and Alta St; add more entries under `shops` for other stores. Replace the example shop coordinates, business job names and hotspot settings for your server. SIM swapping supports `player`, `shop` or `both`; the default is `both`.
 
@@ -173,6 +173,6 @@ Every app listed above ships in this release, including Pulse, Flash, Market, Ba
 
 Battery, physical damage, account-based Wi-Fi calling and technician crafting/wiping/SIM-hacking gameplay are deferred.
 
-Run `LUA=lua5.4 bash .workspace/test/run.sh` for the scripted checks (see [tests/README.md](tests/README.md)). Before production deployment, verify native calls/video, provider uploads and backup/rollback on an isolated copy of your server. Shop locations, permissions and hotspot routing buckets must match your setup.
+Run `LUA=lua5.4 bash .workspace/test/run.sh` for the scripted checks (see [.workspace/test/README.md](.workspace/test/README.md)). Before production deployment, verify native calls/video, provider uploads and backup/rollback on an isolated copy of your server. Shop locations, permissions and hotspot routing buckets must match your setup.
 
-Full documentation: see [docs/](docs/index.md).
+Full documentation: see [.workspace/docs/](.workspace/docs/index.md).

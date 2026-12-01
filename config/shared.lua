@@ -9,7 +9,7 @@
 --   client            validated and saved by the server, synced to clients, never run through server handlers.
 --   server            never sent to a client (rate limits, media provider, secrets, rules only the server uses).
 -- Admins edit values in-game with /config (needs the kora_lib.config.edit ACE); changes are written to
--- config.local.lua, never to these files. See docs/configuration.md.
+-- config.local.lua, never to these files. See .workspace/docs/configuration.md.
 --
 -- Client-only settings (Client, Camera, Animation) are declared here, not in config/client.lua, because the
 -- server has to know the schema to validate and persist them.
@@ -216,7 +216,7 @@ Config = C.define({
         }, { live = true }),
         -- Sound in Camera video clips: the player's OWN microphone, recorded by the phone's browser (FiveM
         -- asks the player once for microphone access and always uses their Windows default input). Other
-        -- players' voices and game sound cannot be recorded (docs/features.md).
+        -- players' voices and game sound cannot be recorded (.workspace/docs/features.md).
         micAudio = C.object({
             enabled = C.boolean(true, { label = 'Record microphone in clips', description = 'Video clips contain the player own microphone, recorded by the phone browser (FiveM asks once for access and uses the Windows default input). Other players voices and game sound cannot be recorded. Off makes clips silent.' }),
             followVoice = C.boolean(true, { label = 'Only while talking', description = 'The microphone is only live while the game says the player is talking (push-to-talk or voice activity), so a clip holds what nearby players actually heard.' }),
