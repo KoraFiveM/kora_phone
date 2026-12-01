@@ -37,6 +37,5 @@ cd web && npx tsc --noEmit
 | Web UI contracts | `web-contract.test.js`, `features-contract.test.js`, `messaging-contract.test.js`, `media-contract.test.js`, `community-contract.test.js`, `home-reorder.test.js`, `ui-selection.test.js`, `game-recording.test.js`, `game-recording-audio.test.js`, `api-adapters.test.js` |
 | Security and code hygiene | `static-security.test.js`, `final-security.test.js`, `.workspace/test/no_raw_print.lua` (allowlist in `.workspace/test/print_allowlist.txt`) |
 
-`.workspace/test/checklist-social-and-comms.feature` is a Gherkin checklist for the kora_qa panel (the manifest points at `.workspace/test/*.feature` with `qa_feature`); it is not run by `.workspace/test/run.sh`.
 
 Voice, game cameras, inventory, hosted media and two-client flows need a real FiveM server; use [Acceptance tests](../docs/acceptance-tests.md) as the manual plan for those.
