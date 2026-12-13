@@ -5,7 +5,7 @@ KoraPhone = KoraPhone or {}
 -- this resource's natives. Every NUI route in this resource goes through KoraPhone.RegisterNui below.
 
 function KoraPhone.SendNui(action, data)
-    SendNUIMessage({ action = action, data = data })
+	SendNUIMessage({ action = action, data = data })
 end
 
 ---Registers one NUI route in this resource's frame. The handler receives the decoded payload (always a table)
@@ -13,237 +13,268 @@ end
 ---@param name string
 ---@param handler fun(data: table, reply: fun(result: any))
 function KoraPhone.RegisterNui(name, handler)
-    assert(type(name) == 'string' and name ~= '', 'RegisterNui requires a route name')
-    assert(type(handler) == 'function', 'RegisterNui requires a handler')
-    RegisterNUICallback(name, function(data, reply)
-        handler(type(data) == 'table' and data or {}, reply)
-    end)
+	assert(type(name) == "string" and name ~= "", "RegisterNui requires a route name")
+	assert(type(handler) == "function", "RegisterNui requires a handler")
+	RegisterNUICallback(name, function(data, reply)
+		handler(type(data) == "table" and data or {}, reply)
+	end)
 end
 
 ---Registers a route whose handler returns the reply synchronously.
 ---@param name string
 ---@param handler fun(data: table): any
 local function route(name, handler)
-    KoraPhone.RegisterNui(name, function(data, reply)
-        reply(handler(data))
-    end)
+	KoraPhone.RegisterNui(name, function(data, reply)
+		reply(handler(data))
+	end)
 end
 
 local function failure(code, message)
-    return { ok = false, error = { code = code, message = message } }
+	return { ok = false, error = { code = code, message = message } }
 end
 
 local function stringField(value, maxLength)
-    if type(value) ~= 'string' then return nil end
-    return value:sub(1, maxLength)
+	if type(value) ~= "string" then
+		return nil
+	end
+	return value:sub(1, maxLength)
 end
 
 local function safeReply(reply, result)
-    if type(result) ~= 'table' then result = { ok = false, error = 'INVALID_SERVER_RESPONSE' } end
-    reply(result)
+	if type(result) ~= "table" then
+		result = { ok = false, error = "INVALID_SERVER_RESPONSE" }
+	end
+	reply(result)
 end
 
 -- Server-bound routes: shared/routes.json is the single source of truth (the web bundle imports the same file).
 local function loadRoutes()
-    local raw = LoadResourceFile(GetCurrentResourceName(), 'shared/routes.json')
-    assert(raw, 'shared/routes.json is missing; add it to the manifest files list')
-    local routes = json.decode(raw)
-    assert(type(routes) == 'table', 'shared/routes.json is not valid JSON')
-    return routes
+	local raw = LoadResourceFile(GetCurrentResourceName(), "shared/routes.json")
+	assert(raw, "shared/routes.json is missing; add it to the manifest files list")
+	local routes = json.decode(raw)
+	assert(type(routes) == "table", "shared/routes.json is not valid JSON")
+	return routes
 end
 
 KoraPhone.Routes = loadRoutes()
 
 for _, entry in ipairs(KoraPhone.Routes) do
-    KoraPhone.RegisterNui(entry.nui, function(data, reply)
-        KoraPhone.ServerCallback(entry.server, data, function(result)
-            -- The UI's own bootstrap carries the held handset's model, which picks the in-hand prop.
-            if entry.nui == 'bootstrap' and type(result) == 'table' and result.ok then KoraPhone.State.initialData = result.data end
-            safeReply(reply, result)
-        end)
-    end)
+	KoraPhone.RegisterNui(entry.nui, function(data, reply)
+		KoraPhone.ServerCallback(entry.server, data, function(result)
+			-- The UI's own bootstrap carries the held handset's model, which picks the in-hand prop.
+			if entry.nui == "bootstrap" and type(result) == "table" and result.ok then
+				KoraPhone.State.initialData = result.data
+			end
+			safeReply(reply, result)
+		end)
+	end)
 end
 
-route('phone:close', function(data)
-    KoraPhone.Close(false)
-    -- The UI reports why it could not open (for example no phone item) so the
-    -- player gets feedback instead of an invisible phone that holds focus.
-    local reason = stringField(data.error, 120)
-    if reason and reason ~= '' then
-        Kora.notify.send({ title = Kora.lang('title.phone'), message = reason, type = 'error', duration = 4000 })
-    end
-    return { ok = true }
+route("phone:close", function(data)
+	KoraPhone.Close(false)
+	-- The UI reports why it could not open (for example no phone item) so the
+	-- player gets feedback instead of an invisible phone that holds focus.
+	local reason = stringField(data.error, 120)
+	if reason and reason ~= "" then
+		Kora.notify.send({ title = Kora.lang("title.phone"), message = reason, type = "error", duration = 4000 })
+	end
+	return { ok = true }
 end)
 
-route('phone:ready', function()
-    KoraPhone.State.ready = true
-    return { ok = true, data = KoraPhone.State.Public() }
+route("phone:ready", function()
+	KoraPhone.State.ready = true
+	return { ok = true, data = KoraPhone.State.Public() }
 end)
 
-route('route:changed', function()
-    return { ok = true }
+route("route:changed", function()
+	return { ok = true }
 end)
 
-route('camera:open', function(data)
-    local opened, errorCode = KoraPhone.Camera.Open(data)
-    return {
-        ok = opened == true,
-        error = errorCode,
-        zoom = opened == true and KoraPhone.Camera.ZoomEnabled() or nil,
-        mic = opened == true and KoraPhone.Camera.MicSettings() or nil,
-        hint = opened == true and KoraPhone.Camera.Hint() or nil,
-    }
+route("camera:open", function(data)
+	local opened, errorCode = KoraPhone.Camera.Open(data)
+	return {
+		ok = opened == true,
+		error = errorCode,
+		zoom = opened == true and KoraPhone.Camera.ZoomEnabled() or nil,
+		mic = opened == true and KoraPhone.Camera.MicSettings() or nil,
+		hint = opened == true and KoraPhone.Camera.Hint() or nil,
+	}
 end)
 
 -- The phone cursor owns the mouse wheel while it is up, so the Camera app forwards wheel steps here.
-route('camera:zoom', function(data)
-    return { ok = KoraPhone.Camera.Zoom(tonumber(data.dir)) }
+route("camera:zoom", function(data)
+	return { ok = KoraPhone.Camera.Zoom(tonumber(data.dir)) }
 end)
 
-route('camera:facing', function(data)
-    return { ok = KoraPhone.Camera.SetFacing(data.front) }
+route("camera:facing", function(data)
+	return { ok = KoraPhone.Camera.SetFacing(data.front) }
 end)
 
 -- A video clip with followVoice is recording: report the game's talking state so the UI can open and close the mic.
-route('camera:recording', function(data)
-    return { ok = KoraPhone.Camera.SetRecording(data.active == true) }
+route("camera:recording", function(data)
+	return { ok = KoraPhone.Camera.SetRecording(data.active == true) }
 end)
 
-route('camera:close', function()
-    KoraPhone.Camera.Close()
-    return { ok = true }
+route("camera:close", function()
+	KoraPhone.Camera.Close()
+	return { ok = true }
 end)
 
-KoraPhone.RegisterNui('camera:capture', function(_, reply)
-    KoraPhone.Camera.Capture(function(result) safeReply(reply, result) end)
+KoraPhone.RegisterNui("camera:capture", function(_, reply)
+	KoraPhone.Camera.Capture(function(result)
+		safeReply(reply, result)
+	end)
 end)
 
-route('customList', function()
-    return KoraPhone.CustomApps.List()
+route("customList", function()
+	return KoraPhone.CustomApps.List()
 end)
 
-route('customLifecycle', function(data)
-    if type(data.app) == 'string' and type(data.event) == 'string' then
-        KoraPhone.CustomApps.Fire(data.app, data.event)
-    end
-    return { ok = true }
+route("customLifecycle", function(data)
+	if type(data.app) == "string" and type(data.event) == "string" then
+		KoraPhone.CustomApps.Fire(data.app, data.event)
+	end
+	return { ok = true }
 end)
 
 -- Location sharing: the UI asks where the player is and, on the receiving side, sets a waypoint.
 local function roundTo(value, step)
-    return math.floor(value / step + 0.5) * step
+	return math.floor(value / step + 0.5) * step
 end
 
 local function locationLabel(at)
-    local street = GetStreetNameFromHashKey((GetStreetNameAtCoord(at.x, at.y, at.z)))
-    local zone = GetLabelText(GetNameOfZone(at.x, at.y, at.z))
-    local hasStreet, hasZone = street ~= '', zone ~= 'NULL'
-    if hasStreet and hasZone then return street .. ', ' .. zone end
-    if hasStreet then return street end
-    if hasZone then return zone end
-    return Kora.lang('notify.shared_location')
+	local street = GetStreetNameFromHashKey((GetStreetNameAtCoord(at.x, at.y, at.z)))
+	local zone = GetLabelText(GetNameOfZone(at.x, at.y, at.z))
+	local hasStreet, hasZone = street ~= "", zone ~= "NULL"
+	if hasStreet and hasZone then
+		return street .. ", " .. zone
+	end
+	if hasStreet then
+		return street
+	end
+	if hasZone then
+		return zone
+	end
+	return Kora.lang("notify.shared_location")
 end
 
 -- The game's current waypoint (blip sprite 8) feeds the Maps app's pin.
 local function currentWaypoint()
-    local blip = GetFirstBlipInfoId(8)
-    if not DoesBlipExist(blip) then return nil end
-    local at = GetBlipInfoIdCoord(blip)
-    return { x = math.floor(at.x + 0.5), y = math.floor(at.y + 0.5) }
+	local blip = GetFirstBlipInfoId(8)
+	if not DoesBlipExist(blip) then
+		return nil
+	end
+	local at = GetBlipInfoIdCoord(blip)
+	return { x = math.floor(at.x + 0.5), y = math.floor(at.y + 0.5) }
 end
 
-route('location:mine', function()
-    local at = Kora.cache.coords()
-    local label = locationLabel(at):gsub('[%[%]|]', ''):sub(1, 60)
-    return {
-        ok = true,
-        data = {
-            x = roundTo(at.x, 0.1),
-            y = roundTo(at.y, 0.1),
-            label = label,
-            heading = math.floor(GetEntityHeading(Kora.cache.ped()) + 0.5),
-            waypoint = currentWaypoint(),
-        },
-    }
+route("location:mine", function()
+	local at = Kora.cache.coords()
+	local label = locationLabel(at):gsub("[%[%]|]", ""):sub(1, 60)
+	return {
+		ok = true,
+		data = {
+			x = roundTo(at.x, 0.1),
+			y = roundTo(at.y, 0.1),
+			label = label,
+			heading = math.floor(GetEntityHeading(Kora.cache.ped()) + 0.5),
+			waypoint = currentWaypoint(),
+		},
+	}
 end)
 
 local MAX_WORLD = 20000
 
-route('waypoint', function(data)
-    local x, y = tonumber(data.x), tonumber(data.y)
-    if not x or not y or math.abs(x) > MAX_WORLD or math.abs(y) > MAX_WORLD then
-        return failure('INVALID_INPUT', Kora.lang('error.invalid_location'))
-    end
-    SetNewWaypoint(x + 0.0, y + 0.0)
-    return { ok = true, data = true }
+route("waypoint", function(data)
+	local x, y = tonumber(data.x), tonumber(data.y)
+	if not x or not y or math.abs(x) > MAX_WORLD or math.abs(y) > MAX_WORLD then
+		return failure("INVALID_INPUT", Kora.lang("error.invalid_location"))
+	end
+	SetNewWaypoint(x + 0.0, y + 0.0)
+	return { ok = true, data = true }
 end)
 
 -- The UI asks for a game notification when something arrives (a text, mail, a missed call) and the phone is closed.
-route('notify', function(data)
-    local title = stringField(data.title, 60)
-    if title and not KoraPhone.State.open then
-        KoraPhone.Notifications.Native(title, stringField(data.body, 120) or '', data.urgent == true)
-    end
-    return { ok = true }
+route("notify", function(data)
+	local title = stringField(data.title, 60)
+	if title and not KoraPhone.State.open then
+		KoraPhone.Notifications.Native(title, stringField(data.body, 120) or "", data.urgent == true)
+	end
+	return { ok = true }
 end)
 
 -- Weather comes straight from the game, so it matches whatever weather script the server runs.
 local WEATHER = {
-    'EXTRASUNNY', 'CLEAR', 'CLOUDS', 'SMOG', 'FOGGY', 'OVERCAST', 'RAIN', 'THUNDER',
-    'CLEARING', 'NEUTRAL', 'SNOW', 'BLIZZARD', 'SNOWLIGHT', 'XMAS', 'HALLOWEEN',
+	"EXTRASUNNY",
+	"CLEAR",
+	"CLOUDS",
+	"SMOG",
+	"FOGGY",
+	"OVERCAST",
+	"RAIN",
+	"THUNDER",
+	"CLEARING",
+	"NEUTRAL",
+	"SNOW",
+	"BLIZZARD",
+	"SNOWLIGHT",
+	"XMAS",
+	"HALLOWEEN",
 }
 
 local function currentWeather()
-    local current = GetPrevWeatherTypeHashName() & 0xFFFFFFFF
-    for _, name in ipairs(WEATHER) do
-        if (GetHashKey(name) & 0xFFFFFFFF) == current then return name end
-    end
-    return 'CLEAR'
+	local current = GetPrevWeatherTypeHashName() & 0xFFFFFFFF
+	for _, name in ipairs(WEATHER) do
+		if (GetHashKey(name) & 0xFFFFFFFF) == current then
+			return name
+		end
+	end
+	return "CLEAR"
 end
 
-route('weather:get', function()
-    return {
-        ok = true,
-        data = {
-            condition = currentWeather(),
-            hour = GetClockHours(),
-            minute = GetClockMinutes(),
-            rain = math.max(0.0, GetRainLevel() + 0.0),
-        },
-    }
+route("weather:get", function()
+	return {
+		ok = true,
+		data = {
+			condition = currentWeather(),
+			hour = GetClockHours(),
+			minute = GetClockMinutes(),
+			rain = math.max(0.0, GetRainLevel() + 0.0),
+		},
+	}
 end)
 
 -- An alarm went off in the UI. With the phone closed the player still needs to notice it.
-route('alarm', function(data)
-    if not KoraPhone.State.open then
-        local label = stringField(data.label, 60) or ''
-        Kora.notify.send({
-            title = Kora.lang('title.alarm'),
-            message = label ~= '' and label or Kora.lang('notify.alarm_untitled'),
-            type = 'info',
-            duration = 8000,
-        })
-        PlaySoundFrontend(-1, 'Beep_Green', 'DLC_HEIST_HACKING_SNAKE_SOUNDS', true)
-    end
-    return { ok = true }
+route("alarm", function(data)
+	if not KoraPhone.State.open then
+		local label = stringField(data.label, 60) or ""
+		Kora.notify.send({
+			title = Kora.lang("title.alarm"),
+			message = label ~= "" and label or Kora.lang("notify.alarm_untitled"),
+			type = "info",
+			duration = 8000,
+		})
+		PlaySoundFrontend(-1, "Beep_Green", "DLC_HEIST_HACKING_SNAKE_SOUNDS", true)
+	end
+	return { ok = true }
 end)
 
 -- Do Not Disturb: the UI owns the setting and schedule and tells the client whether it is quiet now.
-route('quiet', function(data)
-    KoraPhone.State.quiet = data.quiet == true
-    return { ok = true }
+route("quiet", function(data)
+	KoraPhone.State.quiet = data.quiet == true
+	return { ok = true }
 end)
 
-route('calls:setMuted', function(data)
-    local ok, reason = KoraPhone.Voice.SetMuted(data.muted == true)
-    return { ok = ok == true, error = reason }
+route("calls:setMuted", function(data)
+	local ok, reason = KoraPhone.Voice.SetMuted(data.muted == true)
+	return { ok = ok == true, error = reason }
 end)
 
-route('calls:setSpeaker', function(data)
-    local ok, reason = KoraPhone.Voice.SetSpeaker(data.speaker == true)
-    return { ok = ok == true, error = reason }
+route("calls:setSpeaker", function(data)
+	local ok, reason = KoraPhone.Voice.SetSpeaker(data.speaker == true)
+	return { ok = ok == true, error = reason }
 end)
 
-route('map:blips', function()
-    return { ok = true, data = KoraPhone.Map.Blips() }
+route("map:blips", function()
+	return { ok = true, data = KoraPhone.Map.Blips() }
 end)
