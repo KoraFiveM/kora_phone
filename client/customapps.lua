@@ -15,7 +15,7 @@ KoraPhone = KoraPhone or {}
 local Registry = KoraPhone.SDK.ClientRegistry
 
 local function register(app)
-	return Registry.register(app, GetInvokingResource())
+    return Registry.register(app, GetInvokingResource())
 end
 
 local unregister = Registry.unregister
@@ -29,18 +29,18 @@ local sendMessage = Registry.sendMessage
 -- this phone already uses; it will not appear as a custom-app notification in the shade,
 -- since that needs the app's own icon/tap-through, which isn't built.
 local function sendNotification(data)
-	if type(data) ~= "table" then
-		return false
-	end
-	local title = type(data.title) == "string" and data.title or "Notification"
-	local body = type(data.content) == "string" and data.content or (type(data.body) == "string" and data.body or "")
-	return KoraPhone.Notifications.Native(title, body, false)
+    if type(data) ~= 'table' then
+        return false
+    end
+    local title = type(data.title) == 'string' and data.title or 'Notification'
+    local body = type(data.content) == 'string' and data.content or (type(data.body) == 'string' and data.body or '')
+    return KoraPhone.Notifications.Native(title, body, false)
 end
 
 -- Native contract.
-exports("RegisterApp", register)
-exports("RemoveApp", unregister)
-exports("SendAppMessage", sendMessage)
+exports('RegisterApp', register)
+exports('RemoveApp', unregister)
+exports('SendAppMessage', sendMessage)
 
 -- FiveM resolves `exports['name']:Fn(...)` through a local event named
 -- `__cfx_export_<name>_<Fn>` (see citizenfx/fivem's scheduler.lua), regardless
@@ -49,106 +49,106 @@ exports("SendAppMessage", sendMessage)
 -- without the addon changing a line -- the same trick sd-phone and sky_phone
 -- use to inherit the lb-phone app ecosystem.
 local function alias(resource, name, handler)
-	AddEventHandler(("__cfx_export_%s_%s"):format(resource, name), function(setCB)
-		setCB(handler)
-	end)
+    AddEventHandler(('__cfx_export_%s_%s'):format(resource, name), function(setCB)
+        setCB(handler)
+    end)
 end
 
 -- lb-phone (docs.lbscripts.com/phone/exports/client-exports)
-alias("lb-phone", "AddCustomApp", function(app)
-	return register(type(app) == "table" and {
-		identifier = app.identifier,
-		name = app.name,
-		description = app.description,
-		ui = app.ui,
-		icon = app.icon,
-		defaultApp = app.defaultApp,
-		price = app.price,
-		onOpen = app.onOpen,
-		onClose = app.onClose,
-		onInstall = app.onInstall,
-		onDelete = app.onDelete,
-	} or nil)
+alias('lb-phone', 'AddCustomApp', function(app)
+    return register(type(app) == 'table' and {
+        identifier = app.identifier,
+        name = app.name,
+        description = app.description,
+        ui = app.ui,
+        icon = app.icon,
+        defaultApp = app.defaultApp,
+        price = app.price,
+        onOpen = app.onOpen,
+        onClose = app.onClose,
+        onInstall = app.onInstall,
+        onDelete = app.onDelete,
+    } or nil)
 end)
-alias("lb-phone", "RemoveCustomApp", unregister)
-alias("lb-phone", "SendCustomAppMessage", sendMessage)
-alias("lb-phone", "SendNotification", sendNotification)
+alias('lb-phone', 'RemoveCustomApp', unregister)
+alias('lb-phone', 'SendCustomAppMessage', sendMessage)
+alias('lb-phone', 'SendNotification', sendNotification)
 
 -- sd-phone (docs.samueldev.shop/resources/phone/custom-apps)
-alias("sd-phone", "addCustomApp", function(app)
-	return register(type(app) == "table" and {
-		identifier = app.identifier,
-		name = app.name,
-		description = app.description,
-		ui = app.ui,
-		icon = app.icon,
-		defaultApp = app.defaultApp,
-		job = app.job,
-		onOpen = app.onOpen,
-		onClose = app.onClose,
-		onDelete = app.onDelete,
-	} or nil)
+alias('sd-phone', 'addCustomApp', function(app)
+    return register(type(app) == 'table' and {
+        identifier = app.identifier,
+        name = app.name,
+        description = app.description,
+        ui = app.ui,
+        icon = app.icon,
+        defaultApp = app.defaultApp,
+        job = app.job,
+        onOpen = app.onOpen,
+        onClose = app.onClose,
+        onDelete = app.onDelete,
+    } or nil)
 end)
-alias("sd-phone", "removeCustomApp", unregister)
-alias("sd-phone", "sendCustomAppMessage", sendMessage)
+alias('sd-phone', 'removeCustomApp', unregister)
+alias('sd-phone', 'sendCustomAppMessage', sendMessage)
 
 -- 17mov_Phone (17movement-net/17mov_Phone_app_boilerplate, client/main.lua)
-alias("17mov_Phone", "AddApplication", function(app)
-	return register(type(app) == "table" and {
-		identifier = app.name,
-		name = app.label,
-		description = app.description,
-		ui = app.ui,
-		icon = app.icon,
-		defaultApp = app.default == true or app.preInstalled == true,
-		resource = app.resourceName,
-		job = app.job,
-	} or nil)
+alias('17mov_Phone', 'AddApplication', function(app)
+    return register(type(app) == 'table' and {
+        identifier = app.name,
+        name = app.label,
+        description = app.description,
+        ui = app.ui,
+        icon = app.icon,
+        defaultApp = app.default == true or app.preInstalled == true,
+        resource = app.resourceName,
+        job = app.job,
+    } or nil)
 end)
-alias("17mov_Phone", "RemoveApplication", unregister)
-alias("17mov_Phone", "SendAppMessage", sendMessage)
+alias('17mov_Phone', 'RemoveApplication', unregister)
+alias('17mov_Phone', 'SendAppMessage', sendMessage)
 
 -- YSeries (teamsgg.dev/docs/paid-scripts/phone)
-alias("yseries", "AddCustomApp", function(app)
-	return register(type(app) == "table" and {
-		identifier = app.key,
-		name = app.name,
-		description = app.description,
-		ui = app.ui,
-		icon = app.icon,
-		defaultApp = app.defaultApp,
-	} or nil)
+alias('yseries', 'AddCustomApp', function(app)
+    return register(type(app) == 'table' and {
+        identifier = app.key,
+        name = app.name,
+        description = app.description,
+        ui = app.ui,
+        icon = app.icon,
+        defaultApp = app.defaultApp,
+    } or nil)
 end)
-alias("yseries", "RemoveCustomApp", unregister)
-alias("yseries", "SendAppMessage", sendMessage)
+alias('yseries', 'RemoveCustomApp', unregister)
+alias('yseries', 'SendAppMessage', sendMessage)
 
 -- High Phone (high-phone/app-templates, client/main.lua). Its own docs don't
 -- list addApplication/removeApplication, but the official template calls it
 -- exactly like this, with the identifier as its own argument and the label/
 -- description keyed by locale.
-alias("high-phone", "addApplication", function(identifier, app, locale)
-	if type(app) ~= "table" then
-		return false, "INVALID_APP"
-	end
-	local strings = type(locale) == "table" and (locale.en or select(2, next(locale) or nil)) or nil
-	return register({
-		identifier = identifier,
-		name = type(strings) == "table" and strings.label or nil,
-		description = type(strings) == "table" and strings.description or nil,
-		ui = app.externalUrl,
-		icon = type(app.icon) == "table" and app.icon.imageUrl or nil,
-		defaultApp = app.preAdded == true,
-	})
+alias('high-phone', 'addApplication', function(identifier, app, locale)
+    if type(app) ~= 'table' then
+        return false, 'INVALID_APP'
+    end
+    local strings = type(locale) == 'table' and (locale.en or select(2, next(locale) or nil)) or nil
+    return register({
+        identifier = identifier,
+        name = type(strings) == 'table' and strings.label or nil,
+        description = type(strings) == 'table' and strings.description or nil,
+        ui = app.externalUrl,
+        icon = type(app.icon) == 'table' and app.icon.imageUrl or nil,
+        defaultApp = app.preAdded == true,
+    })
 end)
 -- Not documented or seen in the template; inferred from addApplication's own
 -- naming (camelCase, symmetrical Add/Remove pair). If this guess is wrong it
 -- is a harmless no-op -- nothing calls this event name, so nothing breaks.
-alias("high-phone", "removeApplication", unregister)
-alias("high-phone", "sendAppNui", sendMessage)
-alias("high-phone", "sendNotification", sendNotification)
+alias('high-phone', 'removeApplication', unregister)
+alias('high-phone', 'sendAppNui', sendMessage)
+alias('high-phone', 'sendNotification', sendNotification)
 
-AddEventHandler("onResourceStop", function(resource)
-	Registry.removeByResource(resource)
+AddEventHandler('onResourceStop', function(resource)
+    Registry.removeByResource(resource)
 end)
 
 KoraPhone.CustomApps = { List = Registry.list, Fire = Registry.fire }
