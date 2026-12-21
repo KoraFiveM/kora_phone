@@ -22,7 +22,10 @@ end
 ---@param phoneNumber string
 ---@param citizenId string
 function Sims.insert(simId, phoneNumber, citizenId)
-    Db.write('INSERT INTO phone_sims (id, phone_number, owner_citizenid) VALUES (?, ?, ?)', { simId, phoneNumber, citizenId })
+    Db.write(
+        'INSERT INTO phone_sims (id, phone_number, owner_citizenid) VALUES (?, ?, ?)',
+        { simId, phoneNumber, citizenId }
+    )
 end
 
 ---Points a device at a number and the SIM at its handset, releasing any other SIM the handset held.
@@ -55,7 +58,8 @@ function Sims.detach(handsetId, sim)
     return Db.transaction({
         {
             sql = 'UPDATE phone_devices d JOIN phone_handsets h ON h.device_id = d.id SET d.phone_number = '
-                .. DETACH_NUMBER_SQL .. ' WHERE h.id = ? AND d.phone_number = ?',
+                .. DETACH_NUMBER_SQL
+                .. ' WHERE h.id = ? AND d.phone_number = ?',
             params = { handsetId, sim.phone_number },
         },
         { sql = 'UPDATE phone_sims SET handset_id = NULL WHERE id = ?', params = { sim.id } },
@@ -67,11 +71,14 @@ end
 ---@param citizenId string
 ---@return table|nil
 function Sims.findOwnedSubscription(phoneNumber, citizenId)
-    return Db.row([[
+    return Db.row(
+        [[
         SELECT * FROM phone_sims
         WHERE phone_number = ? AND owner_citizenid = ? AND status <> 'revoked'
         ORDER BY (status = 'active') DESC, (handset_id IS NOT NULL) DESC, created_at, id LIMIT 1
-    ]], { phoneNumber, citizenId })
+    ]],
+        { phoneNumber, citizenId }
+    )
 end
 
 ---Registers the replacement SIM as blocked and the replacement job that will activate it.
@@ -84,10 +91,12 @@ end
 function Sims.prepareReplacement(newSimId, jobId, oldSimId, handsetId, phoneNumber, citizenId)
     Db.insert(
         "INSERT INTO phone_sims (id, phone_number, owner_citizenid, status) VALUES (?, ?, ?, 'blocked')",
-        { newSimId, phoneNumber, citizenId })
+        { newSimId, phoneNumber, citizenId }
+    )
     Db.insert(
         'INSERT INTO phone_sim_replacements (id, old_sim_id, new_sim_id, handset_id, citizenid) VALUES (?, ?, ?, ?, ?)',
-        { jobId, oldSimId, newSimId, handsetId, citizenId })
+        { jobId, oldSimId, newSimId, handsetId, citizenId }
+    )
 end
 
 ---@param newSimId string
@@ -99,11 +108,14 @@ end
 ---@param handsetId string
 ---@return table|nil job The prepared replacement joined with the new SIM's number.
 function Sims.findPreparedReplacement(newSimId, handsetId)
-    return Db.row([[
+    return Db.row(
+        [[
         SELECT r.*, s.phone_number FROM phone_sim_replacements r
         JOIN phone_sims s ON s.id = r.new_sim_id
         WHERE r.new_sim_id = ? AND r.handset_id = ? AND r.state = 'prepared'
-    ]], { newSimId, handsetId })
+    ]],
+        { newSimId, handsetId }
+    )
 end
 
 ---@param simId string

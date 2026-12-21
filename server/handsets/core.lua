@@ -63,9 +63,13 @@ end
 function H.heldHandsets(src)
     local held = {}
     for name in pairs(Config.Handsets) do
-        for _, item in ipairs(H.itemsNamed(src, name)) do held[#held + 1] = item end
+        for _, item in ipairs(H.itemsNamed(src, name)) do
+            held[#held + 1] = item
+        end
     end
-    table.sort(held, function(a, b) return (tonumber(a.slot) or 0) < (tonumber(b.slot) or 0) end)
+    table.sort(held, function(a, b)
+        return (tonumber(a.slot) or 0) < (tonumber(b.slot) or 0)
+    end)
     return held
 end
 
@@ -82,7 +86,9 @@ end
 ---@return table|nil
 function H.itemFor(src, handsetId)
     for _, item in ipairs(H.heldHandsets(src)) do
-        if item.info and item.info.handsetId == handsetId then return item end
+        if item.info and item.info.handsetId == handsetId then
+            return item
+        end
     end
 end
 
@@ -106,7 +112,9 @@ function H.revoke(src, reason)
     KoraPhone.Sessions.close(src)
     H.selected[src] = nil
     H.wifi[src] = nil
-    if KoraPhone.Integrations and KoraPhone.Integrations.Voice then KoraPhone.Integrations.Voice.leave(src) end
+    if KoraPhone.Integrations and KoraPhone.Integrations.Voice then
+        KoraPhone.Integrations.Voice.leave(src)
+    end
     TriggerClientEvent('kora_phone:client:sessionRevoked', src)
     -- Item observers run inside inventory commits; retire SQL call state outside that lock.
     if callId then
@@ -141,11 +149,15 @@ function H.require(src, allowLocked)
     local player = KoraPhone.GetPlayer(src)
     local metadata = player and player.metadata or {}
     if metadata.isdead or metadata.inlaststand then
-        if H.selected[src] then H.revoke(src, 'player_dead') end
+        if H.selected[src] then
+            H.revoke(src, 'player_dead')
+        end
         return nil, H.fail('You cannot use a phone right now')
     end
     local device = H.current(src, true)
-    if not device then return nil, H.fail('Select a valid handset in your inventory') end
+    if not device then
+        return nil, H.fail('Select a valid handset in your inventory')
+    end
     local session = KoraPhone.Sessions.ensure(src, device)
     if not allowLocked and hasPin(device) and not session.unlocked then
         return nil, H.fail('Phone is locked')
@@ -167,14 +179,26 @@ function H.locked(src, handler, payload)
     local nested = H.busy[src] == me
     if not nested and H.busy[src] then
         local deadline = GetGameTimer() + LOCK_WAIT_MS
-        while H.busy[src] and GetGameTimer() < deadline do Wait(0) end
-        if H.busy[src] then return H.fail('Another phone operation is in progress') end
+        while H.busy[src] and GetGameTimer() < deadline do
+            Wait(0)
+        end
+        if H.busy[src] then
+            return H.fail('Another phone operation is in progress')
+        end
     end
     H.busy[src] = me
-    local ok, result = xpcall(function() return handler(src, payload) end, debug.traceback)
-    if not nested then H.busy[src] = nil end
+    local ok, result = xpcall(function()
+        return handler(src, payload)
+    end, debug.traceback)
+    if not nested then
+        H.busy[src] = nil
+    end
     if not ok then
-        Kora.logging.event('phone.handset_operation_failed', src, { level = 'error', message = 'Handset operation failed', error = tostring(result) })
+        Kora.logging.event(
+            'phone.handset_operation_failed',
+            src,
+            { level = 'error', message = 'Handset operation failed', error = tostring(result) }
+        )
         return H.fail('Phone operation failed')
     end
     return result

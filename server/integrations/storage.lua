@@ -46,23 +46,31 @@ end
 
 local function isAllowed(list, value)
     for _, allowed in ipairs(list or {}) do
-        if allowed == value then return true end
+        if allowed == value then
+            return true
+        end
     end
     return false
 end
 
 local function parseHttpsHost(url)
-    if type(url) ~= 'string' or #url > 2048 then return nil end
+    if type(url) ~= 'string' or #url > 2048 then
+        return nil
+    end
     return url:match('^https://([^/%?#:]+)')
 end
 
 local function hostAllowed(url, hosts)
     local host = parseHttpsHost(url)
-    if not host then return false end
+    if not host then
+        return false
+    end
     host = host:lower()
     for _, allowed in ipairs(hosts or {}) do
         allowed = tostring(allowed):lower()
-        if host == allowed then return true end
+        if host == allowed then
+            return true
+        end
     end
     return false
 end
@@ -70,21 +78,29 @@ end
 local b64chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 local function decodeBase64(data)
     data = data:gsub('[^' .. b64chars .. '=]', '')
-    return (data:gsub('.', function(x)
-        if x == '=' then return '' end
-        local r, f = '', (b64chars:find(x, 1, true) or 1) - 1
-        for i = 6, 1, -1 do
-            r = r .. (f % 2 ^ i - f % 2 ^ (i - 1) > 0 and '1' or '0')
-        end
-        return r
-    end):gsub('%d%d%d?%d?%d?%d?%d?%d?', function(x)
-        if #x ~= 8 then return '' end
-        local c = 0
-        for i = 1, 8 do
-            if x:sub(i, i) == '1' then c = c + 2 ^ (8 - i) end
-        end
-        return string.char(c)
-    end))
+    return (
+        data:gsub('.', function(x)
+            if x == '=' then
+                return ''
+            end
+            local r, f = '', (b64chars:find(x, 1, true) or 1) - 1
+            for i = 6, 1, -1 do
+                r = r .. (f % 2 ^ i - f % 2 ^ (i - 1) > 0 and '1' or '0')
+            end
+            return r
+        end):gsub('%d%d%d?%d?%d?%d?%d?%d?', function(x)
+            if #x ~= 8 then
+                return ''
+            end
+            local c = 0
+            for i = 1, 8 do
+                if x:sub(i, i) == '1' then
+                    c = c + 2 ^ (8 - i)
+                end
+            end
+            return string.char(c)
+        end)
+    )
 end
 
 local function httpJson(url, method, payload, callback)
@@ -96,10 +112,12 @@ end
 
 function Storage.provider()
     local provider = tostring(cfg().Provider):lower()
-    if provider ~= 'disabled'
+    if
+        provider ~= 'disabled'
         and provider ~= 'local-development'
         and provider ~= 'external'
-        and provider ~= 'fivemanage' then
+        and provider ~= 'fivemanage'
+    then
         return 'disabled'
     end
     return provider
@@ -123,8 +141,12 @@ end
 function Storage.validateRequest(mimeType, byteSize)
     local c = cfg()
     local video = Storage.isVideo(mimeType)
-    if not video and not isAllowed(c.AllowedMimeTypes, mimeType) then return false, 'UNSUPPORTED_MEDIA_TYPE' end
-    if video and not Storage.supportsVideo() then return false, 'VIDEO_UNSUPPORTED' end
+    if not video and not isAllowed(c.AllowedMimeTypes, mimeType) then
+        return false, 'UNSUPPORTED_MEDIA_TYPE'
+    end
+    if video and not Storage.supportsVideo() then
+        return false, 'VIDEO_UNSUPPORTED'
+    end
     if type(byteSize) ~= 'number' or byteSize < 1 or byteSize > Storage.maxBytesFor(mimeType) then
         return false, 'MEDIA_TOO_LARGE'
     end
@@ -133,13 +155,17 @@ end
 
 local function fivemanageToken()
     local convar = GetConvar('kora_fivemanage_token', '')
-    if convar ~= '' then return convar end
+    if convar ~= '' then
+        return convar
+    end
     return tostring(cfg().Fivemanage.Token or '')
 end
 
 local function newTag()
     local parts = {}
-    for i = 1, 3 do parts[i] = string.format('%08x', math.random(0, 0x7fffffff)) end
+    for i = 1, 3 do
+        parts[i] = string.format('%08x', math.random(0, 0x7fffffff))
+    end
     return table.concat(parts)
 end
 
@@ -155,7 +181,9 @@ end
 
 function Storage.begin(ticket, callback)
     local provider, c = Storage.provider(), cfg()
-    if provider == 'disabled' then return callback(false, nil, 'MEDIA_DISABLED') end
+    if provider == 'disabled' then
+        return callback(false, nil, 'MEDIA_DISABLED')
+    end
     if provider == 'local-development' then
         return callback(true, { mode = 'server-capture', token = ticket.token }, nil, {
             extension = ticket.mimeType == 'image/png' and 'png' or 'jpg',
@@ -163,24 +191,32 @@ function Storage.begin(ticket, callback)
     end
     if provider == 'fivemanage' then
         local token, fm = fivemanageToken(), c.Fivemanage
-        if token == '' then return callback(false, nil, 'PROVIDER_MISCONFIGURED') end
-        if not hostAllowed(fm.ApiBase, fm.UploadHosts) then return callback(false, nil, 'PROVIDER_HOST_DENIED') end
+        if token == '' then
+            return callback(false, nil, 'PROVIDER_MISCONFIGURED')
+        end
+        if not hostAllowed(fm.ApiBase, fm.UploadHosts) then
+            return callback(false, nil, 'PROVIDER_HOST_DENIED')
+        end
         -- The token stays here. The phone only ever sees the presigned URL this call returns.
         return PerformHttpRequest(
             ('%s/api/v3/file/presigned-url?expiresAt=%d'):format(fm.ApiBase, ticket.expiresAt),
             function(status, body)
                 local ok, decoded = pcall(json.decode, body or '')
-                local url = ok and type(decoded) == 'table'
+                local url = ok
+                    and type(decoded) == 'table'
                     and type(decoded.data) == 'table'
                     and decoded.data.presignedUrl
                 if status < 200 or status >= 300 or type(url) ~= 'string' then
                     Kora.logging.event('media.upload_url_refused', 0, {
-                        level = 'warn', message = 'Fivemanage would not issue an upload URL; check the kora_fivemanage_token convar',
+                        level = 'warn',
+                        message = 'Fivemanage would not issue an upload URL; check the kora_fivemanage_token convar',
                         httpStatus = tostring(status),
                     })
                     return callback(false, nil, 'PROVIDER_BEGIN_FAILED')
                 end
-                if not hostAllowed(url, fm.UploadHosts) then return callback(false, nil, 'UPLOAD_HOST_DENIED') end
+                if not hostAllowed(url, fm.UploadHosts) then
+                    return callback(false, nil, 'UPLOAD_HOST_DENIED')
+                end
                 local tag = newTag()
                 callback(true, {
                     mode = 'direct-upload',
@@ -233,12 +269,20 @@ function Storage.completeLocal(source, ticket, callback)
         quality = 0.90,
         timeout = 15000,
     }, function(errorMessage, data)
-        if errorMessage or type(data) ~= 'string' then return callback(false, nil, 'CAPTURE_FAILED') end
+        if errorMessage or type(data) ~= 'string' then
+            return callback(false, nil, 'CAPTURE_FAILED')
+        end
         local encoded = data:match('^data:image/[%w.+-]+;base64,(.+)$')
-        if not encoded then return callback(false, nil, 'CAPTURE_INVALID') end
-        if #encoded > math.ceil(ticket.byteSize * 4 / 3) + 4 then return callback(false, nil, 'MEDIA_TOO_LARGE') end
+        if not encoded then
+            return callback(false, nil, 'CAPTURE_INVALID')
+        end
+        if #encoded > math.ceil(ticket.byteSize * 4 / 3) + 4 then
+            return callback(false, nil, 'MEDIA_TOO_LARGE')
+        end
         local binary = decodeBase64(encoded)
-        if #binary < 1 or #binary > ticket.byteSize then return callback(false, nil, 'MEDIA_TOO_LARGE') end
+        if #binary < 1 or #binary > ticket.byteSize then
+            return callback(false, nil, 'MEDIA_TOO_LARGE')
+        end
         local extension = ticket.mimeType == 'image/png' and 'png' or 'jpg'
         local key = ('%s/%s.%s'):format(cfg().LocalDirectory, ticket.token, extension)
         if not SaveResourceFile(GetCurrentResourceName(), key, binary, #binary) then
@@ -268,17 +312,23 @@ function Storage.completeExternal(ticket, receipt, callback)
         objectKey = ticket.providerData.objectKey,
         receipt = receipt,
     }, function(ok, response)
-        if not ok or response.verified ~= true then return callback(false, nil, 'UPLOAD_NOT_VERIFIED') end
+        if not ok or response.verified ~= true then
+            return callback(false, nil, 'UPLOAD_NOT_VERIFIED')
+        end
         local actualBytes = tonumber(response.byteSize)
         local width, height = tonumber(response.width), tonumber(response.height)
-        if response.mimeType ~= ticket.mimeType
+        if
+            response.mimeType ~= ticket.mimeType
             or not actualBytes
             or actualBytes < 1
-            or actualBytes > ticket.byteSize then
+            or actualBytes > ticket.byteSize
+        then
             return callback(false, nil, 'UPLOAD_MISMATCH')
         end
-        if not Storage.isVideo(ticket.mimeType)
-            and (not width or not height or width < 1 or height < 1 or width > c.MaxWidth or height > c.MaxHeight) then
+        if
+            not Storage.isVideo(ticket.mimeType)
+            and (not width or not height or width < 1 or height < 1 or width > c.MaxWidth or height > c.MaxHeight)
+        then
             return callback(false, nil, 'MEDIA_DIMENSIONS_INVALID')
         end
         if response.checksum ~= nil and (type(response.checksum) ~= 'string' or #response.checksum > 128) then
@@ -321,38 +371,53 @@ function Storage.completeFivemanage(ticket, receipt, callback)
         local size = tonumber(file.size)
         if not size or size < 1 or size > ticket.byteSize then
             Kora.logging.event('media.upload_size_mismatch', 0, {
-                level = 'warn', message = 'Upload size mismatch',
-                providerSize = tostring(size), maxSize = tostring(ticket.byteSize),
+                level = 'warn',
+                message = 'Upload size mismatch',
+                providerSize = tostring(size),
+                maxSize = tostring(ticket.byteSize),
             })
             return callback(false, nil, 'UPLOAD_MISMATCH')
         end
         -- Providers may report a media category, MIME type, or bare extension.
         local kind = tostring(file.type or ''):lower()
         local major, minor = ticket.mimeType:match('^(%a+)/(.+)$')
-        if kind ~= ''
-            and not (kind == major
+        if
+            kind ~= ''
+            and not (
+                kind == major
                 or kind:find('^' .. major .. '/')
                 or kind == minor
-                or (minor == 'jpeg' and kind == 'jpg')) then
+                or (minor == 'jpeg' and kind == 'jpg')
+            )
+        then
             Kora.logging.event('media.upload_type_mismatch', 0, {
-                level = 'warn', message = 'Upload type mismatch',
-                providerType = kind, expectedType = ticket.mimeType,
+                level = 'warn',
+                message = 'Upload type mismatch',
+                providerType = kind,
+                expectedType = ticket.mimeType,
             })
             return callback(false, nil, 'UPLOAD_MISMATCH')
         end
         local hosts = mergedHosts(fm.PublicHosts, c.AllowedPublicHosts)
         local url = hostAllowed(file.url, hosts) and file.url
             or (hostAllowed(file.originalUrl, hosts) and file.originalUrl or nil)
-        if not url then return callback(false, nil, 'PUBLIC_HOST_DENIED') end
+        if not url then
+            return callback(false, nil, 'PUBLIC_HOST_DENIED')
+        end
         local metadata = file.metadata
         if type(metadata) == 'string' then
             local parsed, value = pcall(json.decode, metadata)
             metadata = parsed and value or nil
         end
         local tag = type(metadata) == 'table' and metadata.koraPhoneTicket or nil
-        if tag ~= nil and tag ~= ticket.providerData.tag then return callback(false, nil, 'UPLOAD_NOT_BOUND') end
+        if tag ~= nil and tag ~= ticket.providerData.tag then
+            return callback(false, nil, 'UPLOAD_NOT_BOUND')
+        end
         if tag == nil and fm.RequireTag == true then
-            Kora.logging.event('media.upload_tag_missing', 0, { level = 'warn', message = 'An upload arrived without its ticket tag; Fivemanage may not return metadata. Set Config.Server.Media.Fivemanage.RequireTag = false if this is expected' })
+            Kora.logging.event('media.upload_tag_missing', 0, {
+                level = 'warn',
+                message = 'An upload arrived without its ticket tag; Fivemanage may not return metadata. Set Config.Server.Media.Fivemanage.RequireTag = false if this is expected',
+            })
             return callback(false, nil, 'UPLOAD_NOT_BOUND')
         end
         callback(true, {
@@ -368,14 +433,18 @@ end
 function Storage.delete(record, callback)
     -- Fivemanage's API has no delete call, so the file stays in their storage (their retention settings apply)
     -- and the phone forgets it.
-    if record.storageProvider == 'fivemanage' then return callback(true) end
+    if record.storageProvider == 'fivemanage' then
+        return callback(true)
+    end
     if record.storageProvider == 'local-development' then
         -- FiveM has no safe portable delete primitive. The row is removed; documented maintenance
         -- cleans orphaned dev files.
         return callback(true)
     end
     local c = cfg()
-    if record.storageProvider ~= 'external' or c.External.DeleteUrl == '' then return callback(false) end
+    if record.storageProvider ~= 'external' or c.External.DeleteUrl == '' then
+        return callback(false)
+    end
     if not hostAllowed(c.External.DeleteUrl, mergedHosts(c.AllowedProviderHosts, c.AllowedPublicHosts)) then
         return callback(false)
     end

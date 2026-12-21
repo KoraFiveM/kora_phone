@@ -1,8 +1,6 @@
 -- Server callback gateway. shared/routes.json is the single source of truth for every phone route:
 -- its `server` name, rate bucket and `app` launch gate. Service modules only bind handlers:
---
 --     KoraPhone.Routes.handle('getContacts', KoraPhone.Services.Contacts.list)
---
 -- The name is the part after `kora_phone:server:`. Handlers are looked up at call time, so load order
 -- between modules does not matter; Routes.unbound() lists routes that never got a handler.
 
@@ -30,7 +28,8 @@ local EXTRA_ROUTES = {
 ---@param options? PhoneRouteOptions
 function Routes.handle(name, handler, options)
     assert(type(name) == 'string' and type(handler) == 'function', 'Routes.handle(name, handler)')
-    Routes.handlers[name] = { fn = handler, async = options and options.async == true, lock = not options or options.lock ~= false }
+    Routes.handlers[name] =
+        { fn = handler, async = options and options.async == true, lock = not options or options.lock ~= false }
 end
 
 ---Deprecated shim for modules still passing a rate key; the rate now comes from routes.json.
@@ -57,15 +56,22 @@ local function runAsync(bound, source, payload, route)
     local response = promise.new()
     local replied = false
     local function reply(result)
-        if replied then return end
+        if replied then
+            return
+        end
         replied = true
         response:resolve(result or PhoneError(Errors.INTERNAL, 'Empty service response'))
     end
-    local ok, err = xpcall(function() bound.fn(source, payload, reply) end, debug.traceback)
+    local ok, err = xpcall(function()
+        bound.fn(source, payload, reply)
+    end, debug.traceback)
     if not ok then
         Kora.logging.event('phone.callback_failed', source, {
-            level = 'error', message = 'Phone callback failed',
-            callback = route.name, playerId = source, error = tostring(err),
+            level = 'error',
+            message = 'Phone callback failed',
+            callback = route.name,
+            playerId = source,
+            error = tostring(err),
         })
         reply(PhoneError(Errors.INTERNAL, 'Request failed'))
     end
@@ -76,9 +82,13 @@ end
 local function afterMutation(source)
     local H = handsets()
     local device = H.current(source, false)
-    if device then H.clearReset(device.handsetId) end
+    if device then
+        H.clearReset(device.handsetId)
+    end
     SetTimeout(BACKUP_DELAY_MS, function()
-        if H.selected[source] then H.locked(source, H.backup, {}) end
+        if H.selected[source] then
+            H.locked(source, H.backup, {})
+        end
     end)
 end
 
@@ -93,16 +103,22 @@ function Routes.invoke(route, source, payload)
     end
     payload = type(payload) == 'table' and payload or {}
     local denied = launchDenied(route)
-    if denied then return denied end
+    if denied then
+        return denied
+    end
     local bound = Routes.handlers[route.name]
     if not bound then
         Kora.logging.event('phone.route_unbound', source, {
-            level = 'error', message = 'Phone route has no handler',
-            callback = route.name, playerId = source,
+            level = 'error',
+            message = 'Phone route has no handler',
+            callback = route.name,
+            playerId = source,
         })
         return PhoneError(Errors.INTERNAL, 'Request failed')
     end
-    if bound.async then return runAsync(bound, source, payload, route) end
+    if bound.async then
+        return runAsync(bound, source, payload, route)
+    end
 
     local H = handsets()
     local selected = H and H.selected[source]
@@ -116,8 +132,11 @@ function Routes.invoke(route, source, payload)
     end, debug.traceback)
     if not ok then
         Kora.logging.event('phone.callback_failed', source, {
-            level = 'error', message = 'Phone callback failed',
-            callback = route.name, playerId = source, error = tostring(result),
+            level = 'error',
+            message = 'Phone callback failed',
+            callback = route.name,
+            playerId = source,
+            error = tostring(result),
         })
         return PhoneError(Errors.INTERNAL, 'Request failed')
     end
@@ -125,10 +144,14 @@ function Routes.invoke(route, source, payload)
     local selectionChanged = isHandsetAction and (payload.op == 'select' or payload.op == 'reset')
     local sessionMoved = KoraPhone.GetCitizenId(source) ~= character
         or (not selectionChanged and selected and H.selected[source] ~= selected)
-    if sessionMoved then return PhoneError(Errors.FORBIDDEN, 'Handset session changed') end
+    if sessionMoved then
+        return PhoneError(Errors.FORBIDDEN, 'Handset session changed')
+    end
 
     local mutating = route.rate == 'mutation' or route.rate == 'sendMessage'
-    if result and result.ok and mutating and not isHandsetAction then afterMutation(source) end
+    if result and result.ok and mutating and not isHandsetAction then
+        afterMutation(source)
+    end
     return result or PhoneError(Errors.INTERNAL, 'Empty service response')
 end
 
@@ -139,8 +162,10 @@ function Routes.register(list)
         local name = entry.server:sub(#PREFIX + 1)
         local existing = Routes.byName[name]
         if existing then
-            assert(existing.rate == entry.rate and existing.app == entry.app,
-                ('route %s is listed twice with different rate or app'):format(name))
+            assert(
+                existing.rate == entry.rate and existing.app == entry.app,
+                ('route %s is listed twice with different rate or app'):format(name)
+            )
         else
             local route = { name = name, rate = entry.rate, app = entry.app }
             Routes.byName[name] = route
@@ -155,7 +180,9 @@ end
 function Routes.unbound()
     local missing = {}
     for name in pairs(Routes.byName) do
-        if not Routes.handlers[name] then missing[#missing + 1] = name end
+        if not Routes.handlers[name] then
+            missing[#missing + 1] = name
+        end
     end
     table.sort(missing)
     return missing
@@ -212,22 +239,47 @@ local function lazy(getTable, key)
     return function(source, payload)
         local handlers = getTable()
         local handler = handlers and handlers[key]
-        if not handler then return PhoneError(Errors.INTERNAL, 'Request failed') end
+        if not handler then
+            return PhoneError(Errors.INTERNAL, 'Request failed')
+        end
         return handler(source, payload)
     end
 end
 
 for _, key in ipairs({
-    'apps:list', 'apps:install', 'apps:uninstall', 'apps:call', 'apps:storage:get',
-    'apps:storage:set', 'apps:storage:remove', 'apps:contacts:list', 'apps:contacts:save', 'apps:notify',
+    'apps:list',
+    'apps:install',
+    'apps:uninstall',
+    'apps:call',
+    'apps:storage:get',
+    'apps:storage:set',
+    'apps:storage:remove',
+    'apps:contacts:list',
+    'apps:contacts:save',
+    'apps:notify',
 }) do
-    bind(key, lazy(function() return KoraPhone.SDK and KoraPhone.SDK.routes end, key), { lock = false })
+    bind(
+        key,
+        lazy(function()
+            return KoraPhone.SDK and KoraPhone.SDK.routes
+        end, key),
+        { lock = false }
+    )
 end
 
 for _, key in ipairs({
-    'mail:system:list', 'mail:system:activity', 'mail:system:read', 'mail:system:delete', 'mail:system:accept',
+    'mail:system:list',
+    'mail:system:activity',
+    'mail:system:read',
+    'mail:system:delete',
+    'mail:system:accept',
 }) do
-    bind(key, lazy(function() return KoraPhone.SystemMail and KoraPhone.SystemMail.routes end, key))
+    bind(
+        key,
+        lazy(function()
+            return KoraPhone.SystemMail and KoraPhone.SystemMail.routes
+        end, key)
+    )
 end
 
 -- Lets the client tell a downed player with no phone item apart from one who cannot use it right now.

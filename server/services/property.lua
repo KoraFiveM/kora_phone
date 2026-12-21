@@ -17,23 +17,34 @@ function Property.available()
 end
 
 local function point(raw)
-    if type(raw) ~= 'string' then return nil end
+    if type(raw) ~= 'string' then
+        return nil
+    end
     local ok, decoded = pcall(json.decode, raw)
-    if not ok or type(decoded) ~= 'table' then return nil end
+    if not ok or type(decoded) ~= 'table' then
+        return nil
+    end
     local at = type(decoded.enter) == 'table' and decoded.enter or decoded
     local x, y = tonumber(at.x), tonumber(at.y)
-    if x and y then return { x = x, y = y } end
+    if x and y then
+        return { x = x, y = y }
+    end
 end
 
 function Property.list(source)
     local device, err = KoraPhone.Permissions.requireDevice(source)
-    if not device then return err end
-    if not Property.available() then return PhoneError(PhoneConstants.Errors.CONFLICT, 'Property is not available') end
+    if not device then
+        return err
+    end
+    if not Property.available() then
+        return PhoneError(PhoneConstants.Errors.CONFLICT, 'Property is not available')
+    end
     local cfg = Config.Server.Property
     local rows = External.ownedProperties(cfg, device.ownerCitizenId)
     local out = {}
     for _, row in ipairs(rows) do
-        out[#out + 1] = { name = tostring(row.name), label = tostring(row.label or row.name), coords = point(row.coords) }
+        out[#out + 1] =
+            { name = tostring(row.name), label = tostring(row.label or row.name), coords = point(row.coords) }
     end
     return PhoneResult(out)
 end

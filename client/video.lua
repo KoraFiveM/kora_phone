@@ -2,7 +2,9 @@ KoraPhone = KoraPhone or {}
 local Video = { active = false, camera = nil, front = true, previousRadar = true }
 
 local function updateCamera()
-    if not Video.camera then return end
+    if not Video.camera then
+        return
+    end
     local ped = PlayerPedId()
     if Video.front then
         local position = GetOffsetFromEntityInWorldCoords(ped, 0.0, 0.9, 0.65)
@@ -21,11 +23,15 @@ end
 
 function Video.Cleanup()
     Video.cover = false
-    if not Video.active and not Video.camera then return end
+    if not Video.active and not Video.camera then
+        return
+    end
     Video.active = false
     if Video.camera then
         RenderScriptCams(false, false, 0, true, true)
-        if DoesCamExist(Video.camera) then DestroyCam(Video.camera, false) end
+        if DoesCamExist(Video.camera) then
+            DestroyCam(Video.camera, false)
+        end
     end
     Video.camera = nil
     Video.token = nil
@@ -38,7 +44,9 @@ end
 -- the KoraPhone.Unavailable() check (cache + player-data exports) runs every 250 ms.
 local watching = false
 local function watchVideo()
-    if watching then return end
+    if watching then
+        return
+    end
     watching = true
     CreateThread(function()
         local nextUnavailableCheck = 0
@@ -50,8 +58,13 @@ local function watchVideo()
                 nextUnavailableCheck = now + 250
                 unavailable = KoraPhone.Unavailable()
             end
-            if not KoraPhone.State or not KoraPhone.State.open or (not Video.cover and (not call or call.status ~= 'active'))
-                or IsEntityDead(PlayerPedId()) or unavailable then
+            if
+                not KoraPhone.State
+                or not KoraPhone.State.open
+                or (not Video.cover and (not call or call.status ~= 'active'))
+                or IsEntityDead(PlayerPedId())
+                or unavailable
+            then
                 Video.Cleanup()
                 KoraPhone.SendNui('video:stopped', { reason = Kora.lang('video.session_ended') })
             else
@@ -73,7 +86,9 @@ end
 
 local function startCamera()
     local handle = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
-    if not handle or handle == 0 then return false end
+    if not handle or handle == 0 then
+        return false
+    end
     Video.camera = handle
     Video.active = true
     watchVideo()
@@ -88,7 +103,9 @@ local function failure(message)
 end
 
 KoraPhone.RegisterNui('camera:videoStart', function(data, reply)
-    if not validToken(data.token) then return reply(failure(Kora.lang('video.invalid_session'))) end
+    if not validToken(data.token) then
+        return reply(failure(Kora.lang('video.invalid_session')))
+    end
     local call = KoraPhone.State and KoraPhone.State.activeCall
     if not KoraPhone.State or not KoraPhone.State.open or not call or call.status ~= 'active' then
         return reply(failure(Kora.lang('video.call_required')))
@@ -96,8 +113,12 @@ KoraPhone.RegisterNui('camera:videoStart', function(data, reply)
     if IsEntityDead(PlayerPedId()) or (KoraPhone.Unavailable and KoraPhone.Unavailable()) then
         return reply(failure('PLAYER_DEAD'))
     end
-    if KoraPhone.State.cameraMode then return reply(failure(Kora.lang('camera.close_camera_first'))) end
-    if Video.active and Video.token ~= data.token then Video.Cleanup() end
+    if KoraPhone.State.cameraMode then
+        return reply(failure(Kora.lang('camera.close_camera_first')))
+    end
+    if Video.active and Video.token ~= data.token then
+        Video.Cleanup()
+    end
     if not Video.active then
         Video.token = data.token
         Video.previousRadar = not IsRadarHidden()
@@ -111,7 +132,9 @@ KoraPhone.RegisterNui('camera:videoStart', function(data, reply)
 end)
 
 KoraPhone.RegisterNui('camera:videoStop', function(data, reply)
-    if data.token == Video.token then Video.Cleanup() end
+    if data.token == Video.token then
+        Video.Cleanup()
+    end
     reply({ ok = true })
 end)
 
@@ -126,7 +149,9 @@ end)
 
 KoraPhone.RegisterNui('camera:coverStart', function(data, reply)
     if not data.active then
-        if Video.cover then Video.Cleanup() end
+        if Video.cover then
+            Video.Cleanup()
+        end
         return reply({ ok = true })
     end
     if not KoraPhone.State.open or KoraPhone.Unavailable() or KoraPhone.State.cameraMode or Video.active then
@@ -145,11 +170,19 @@ KoraPhone.RegisterNui('camera:coverStart', function(data, reply)
     reply({ ok = true })
 end)
 
-RegisterNetEvent('kora_phone:client:calls:ended', function() Video.Cleanup() end)
-RegisterNetEvent('kora_phone:client:reset', function() Video.Cleanup() end)
-AddEventHandler('kora_core:client:playerLoggedOut', function() Video.Cleanup() end)
+RegisterNetEvent('kora_phone:client:calls:ended', function()
+    Video.Cleanup()
+end)
+RegisterNetEvent('kora_phone:client:reset', function()
+    Video.Cleanup()
+end)
+AddEventHandler('kora_core:client:playerLoggedOut', function()
+    Video.Cleanup()
+end)
 AddEventHandler('onClientResourceStop', function(resource)
-    if resource == GetCurrentResourceName() then Video.Cleanup() end
+    if resource == GetCurrentResourceName() then
+        Video.Cleanup()
+    end
 end)
 
 KoraPhone.Video = Video

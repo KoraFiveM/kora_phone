@@ -11,7 +11,9 @@ local DEFAULT_SHOP_DISTANCE = 3
 ---@return boolean
 function H.near(src, point, radius, bucket)
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 or GetPlayerRoutingBucket(src) ~= (bucket or 0) then return false end
+    if not ped or ped == 0 or GetPlayerRoutingBucket(src) ~= (bucket or 0) then
+        return false
+    end
     local pos = GetEntityCoords(ped)
     local dx, dy, dz = pos.x - point.x, pos.y - point.y, pos.z - point.z
     return dx * dx + dy * dy + dz * dz <= radius * radius
@@ -25,9 +27,15 @@ end
 ---@return table|nil shop
 function H.shopFor(src, shopId, employee)
     local shop = type(shopId) == 'string' and Config.PhoneServices.shops[shopId]
-    if not shop or not H.citizenId(src) then return nil end
-    if not H.near(src, shop.coords, shop.distance or DEFAULT_SHOP_DISTANCE, shop.bucket) then return nil end
-    if employee and shop.job and not KoraPhone.Integrations.Jobs.onDutyAt(src, shop.job, shop.grade) then return nil end
+    if not shop or not H.citizenId(src) then
+        return nil
+    end
+    if not H.near(src, shop.coords, shop.distance or DEFAULT_SHOP_DISTANCE, shop.bucket) then
+        return nil
+    end
+    if employee and shop.job and not KoraPhone.Integrations.Jobs.onDutyAt(src, shop.job, shop.grade) then
+        return nil
+    end
     return shop
 end
 
@@ -62,10 +70,14 @@ end
 ---@param shopId string
 ---@return boolean
 function H.shopStockAccess(src, shopId)
-    if H.shopFor(src, shopId, true) then return true end
+    if H.shopFor(src, shopId, true) then
+        return true
+    end
     local grant = H.purchaseCustomers[src]
     H.purchaseCustomers[src] = nil
-    if not grant then return false end
+    if not grant then
+        return false
+    end
     return grant.shop == shopId
         and grant.character == H.citizenId(src)
         and grant.actorCharacter == H.citizenId(grant.actor)
@@ -78,7 +90,9 @@ end
 ---@param device table
 ---@return boolean
 function H.online(src, device)
-    if device.cellular then return true end
+    if device.cellular then
+        return true
+    end
     local hotspot = H.wifi[src] and Config.PhoneServices.wifi[H.wifi[src]]
     return hotspot and H.near(src, hotspot.coords, hotspot.radius, hotspot.bucket) or false
 end
@@ -91,7 +105,9 @@ H.operations.wifi = {
         end
         if hotspot.passwordConvar then
             local expected = GetConvar(hotspot.passwordConvar, '')
-            if expected == '' or payload.password ~= expected then return H.fail('Incorrect Wi-Fi password') end
+            if expected == '' or payload.password ~= expected then
+                return H.fail('Incorrect Wi-Fi password')
+            end
         end
         H.wifi[src] = payload.id
         return PhoneResult(true)

@@ -20,7 +20,9 @@ KoraPhone.Integrations.Jobs = Jobs
 ---@return PhoneJobSnapshot|nil
 function Jobs.snapshot(src)
     local job = exports.kora_core:getJob(src)
-    if type(job) ~= 'table' or type(job.name) ~= 'string' then return nil end
+    if type(job) ~= 'table' or type(job.name) ~= 'string' then
+        return nil
+    end
     local grade = type(job.grade) == 'table' and job.grade or {}
     local gradeName = tostring(grade.name or '')
     return {
@@ -54,10 +56,14 @@ end
 ---@param jobName string
 ---@return boolean
 function Jobs.dutyLocked(src, jobName)
-    if GetResourceState('kora_multijob') ~= 'started' then return false end
+    if GetResourceState('kora_multijob') ~= 'started' then
+        return false
+    end
     local roster = exports.kora_multijob:getRoster(src)
     for _, entry in ipairs(type(roster) == 'table' and roster.jobs or {}) do
-        if entry.name == jobName then return entry.dutyLocked == true end
+        if entry.name == jobName then
+            return entry.dutyLocked == true
+        end
     end
     return false
 end
@@ -72,10 +78,16 @@ function Jobs.setDuty(src, onDuty)
     if not Config.Server.Jobs.Enabled or not Config.Server.Jobs.AllowDutyToggle then
         return false, 'disabled'
     end
-    if not Jobs.snapshot(src) then return false, 'no_job' end
-    if GetResourceState('kora_multijob') ~= 'started' then return false, 'multijob_unavailable' end
+    if not Jobs.snapshot(src) then
+        return false, 'no_job'
+    end
+    if GetResourceState('kora_multijob') ~= 'started' then
+        return false, 'multijob_unavailable'
+    end
     local changed, reason = exports.kora_multijob:setDuty(src, onDuty == true)
-    if changed == true then return true end
+    if changed == true then
+        return true
+    end
     return false, reason == 'duty_change_disabled' and 'duty_locked' or 'rejected'
 end
 
@@ -85,6 +97,8 @@ end
 function Jobs.getAction(jobName, actionName)
     local actions = Config.Server.Jobs.Actions[jobName]
     local action = type(actions) == 'table' and actions[actionName] or nil
-    if type(action) ~= 'table' or action.enabled ~= true then return nil end
+    if type(action) ~= 'table' or action.enabled ~= true then
+        return nil
+    end
     return action
 end

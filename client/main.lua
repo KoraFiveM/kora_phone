@@ -3,7 +3,9 @@ KoraPhone = KoraPhone or {}
 local pendingCallbacks = 0
 
 function KoraPhone.ServerCallback(name, payload, done)
-    if type(name) ~= 'string' or type(done) ~= 'function' then return end
+    if type(name) ~= 'string' or type(done) ~= 'function' then
+        return
+    end
     pendingCallbacks = pendingCallbacks + 1
     local generation = KoraPhone.State.generation
     CreateThread(function()
@@ -24,8 +26,12 @@ end
 
 -- Config.Client.DisableWhileDead: no phone while dead or in last stand (QBCore's isdead / inlaststand).
 function KoraPhone.Unavailable()
-    if not Config.Client.DisableWhileDead then return false end
-    if Kora.cache.isDead() then return true end
+    if not Config.Client.DisableWhileDead then
+        return false
+    end
+    if Kora.cache.isDead() then
+        return true
+    end
     local data = exports.kora_core:getPlayerData()
     local metadata = data and data.metadata or {}
     return metadata.isdead == true or metadata.inlaststand == true
@@ -34,11 +40,15 @@ end
 -- Puts the phone away when the player goes down while it is open. Event driven: the cache fires on death and
 -- kora_core's mirror fires when the last-stand / dead metadata flags change, so nothing polls.
 local function closeIfUnavailable()
-    if KoraPhone.State.open and KoraPhone.Unavailable() then KoraPhone.Close(false) end
+    if KoraPhone.State.open and KoraPhone.Unavailable() then
+        KoraPhone.Close(false)
+    end
 end
 
 Kora.cache.onChange('isDead', function(dead)
-    if dead then closeIfUnavailable() end
+    if dead then
+        closeIfUnavailable()
+    end
 end)
 
 exports.kora_core:onPlayerDataChange({ 'metadata' }, function()
@@ -57,16 +67,24 @@ do
     local name = Config.Client.UiBlockBag
     if type(name) == 'string' and name ~= '' then
         Kora.state.onChange(name, nil, function(change)
-            if change.value ~= true or not KoraPhone.State.open then return end
-            if change.bagName ~= ('player:%d'):format(GetPlayerServerId(PlayerId())) then return end
+            if change.value ~= true or not KoraPhone.State.open then
+                return
+            end
+            if change.bagName ~= ('player:%d'):format(GetPlayerServerId(PlayerId())) then
+                return
+            end
             KoraPhone.Close(false)
         end)
     end
 end
 
 function KoraPhone.Open(app, payload)
-    if KoraPhone.State.open or not KoraPhone.State.playerLoaded then return false end
-    if KoraPhone.Unavailable() or KoraPhone.UiBlocked() then return false end
+    if KoraPhone.State.open or not KoraPhone.State.playerLoaded then
+        return false
+    end
+    if KoraPhone.Unavailable() or KoraPhone.UiBlocked() then
+        return false
+    end
     KoraPhone.State.open = true
     KoraPhone.State.currentApp = type(app) == 'string' and app or nil
     local started, animationError = pcall(KoraPhone.Animations.Start)
@@ -118,7 +136,9 @@ RegisterNetEvent('kora_phone:client:ready', function()
 end)
 
 function KoraPhone.Bootstrap()
-    if not KoraPhone.State.playerLoaded then return end
+    if not KoraPhone.State.playerLoaded then
+        return
+    end
     KoraPhone.ServerCallback('kora_phone:server:getBootstrap', {}, function(result)
         if result.ok then
             KoraPhone.State.initialData = result.data
@@ -139,7 +159,9 @@ end
 -- different character (or none loaded yet) starts a session.
 local function startSession(playerData)
     local citizenId = type(playerData) == 'table' and playerData.citizenid or nil
-    if not citizenId or (KoraPhone.State.playerLoaded and KoraPhone.State.citizenId == citizenId) then return end
+    if not citizenId or (KoraPhone.State.playerLoaded and KoraPhone.State.citizenId == citizenId) then
+        return
+    end
     KoraPhone.State.playerLoaded = true
     KoraPhone.State.citizenId = citizenId
     KoraPhone.Bootstrap()
@@ -153,13 +175,17 @@ end)
 
 -- Job and money changes arrive as one mirror op each; coalesce a burst into a single UI update.
 local pushPlayerUpdate = Kora.timers.debounce(function()
-    if not KoraPhone.State.playerLoaded then return end
+    if not KoraPhone.State.playerLoaded then
+        return
+    end
     local data = exports.kora_core:getPlayerData() or {}
     KoraPhone.SendNui('player:update', { job = data.job, money = data.money })
 end, 50)
 
 local pushJobUpdate = Kora.timers.debounce(function()
-    if not KoraPhone.State.playerLoaded then return end
+    if not KoraPhone.State.playerLoaded then
+        return
+    end
     local data = exports.kora_core:getPlayerData() or {}
     KoraPhone.SendNui('job:update', data.job)
 end, 50)
@@ -175,7 +201,9 @@ end)
 
 RegisterNetEvent('kora_phone:client:messages:new', function(message)
     KoraPhone.SendNui('messages:new', message)
-    if KoraPhone.State.open or type(message) ~= 'table' or message.isMine then return end
+    if KoraPhone.State.open or type(message) ~= 'table' or message.isMine then
+        return
+    end
     KoraPhone.SendNui('phone:peek', {
         title = tostring(message.senderNumber or Kora.lang('notify.new_message')),
         body = tostring(message.body or ''):sub(1, 120),
@@ -183,9 +211,13 @@ RegisterNetEvent('kora_phone:client:messages:new', function(message)
 end)
 
 RegisterNetEvent('kora_phone:client:mail:new', function(mail)
-    if type(mail) ~= 'table' or type(mail.sender) ~= 'string' then return end
+    if type(mail) ~= 'table' or type(mail.sender) ~= 'string' then
+        return
+    end
     local player = exports.kora_core:getPlayerData()
-    if mail.citizenId and (not player or mail.citizenId ~= player.citizenid) then return end
+    if mail.citizenId and (not player or mail.citizenId ~= player.citizenid) then
+        return
+    end
     KoraPhone.SendNui('mail:new', {
         deviceId = mail.deviceId,
         sender = mail.sender:sub(1, 100),
@@ -196,7 +228,9 @@ end)
 -- A system activity note was stored for this character: tell the Mail app to refresh its Activity list.
 RegisterNetEvent('kora_phone:client:activity:new', function(data)
     local player = exports.kora_core:getPlayerData()
-    if type(data) ~= 'table' or not player or data.citizenId ~= player.citizenid then return end
+    if type(data) ~= 'table' or not player or data.citizenId ~= player.citizenid then
+        return
+    end
     KoraPhone.SendNui('mail:activity')
 end)
 
@@ -213,7 +247,9 @@ end)
 local function unavailableMessage()
     if Config.Client.NoPhoneNoticeWhileDown then
         local ok, hasPhone = pcall(Kora.callback.trigger, 'kora_phone:server:hasPhone', {})
-        if ok and hasPhone == false then return Kora.lang('notify.no_phone') end
+        if ok and hasPhone == false then
+            return Kora.lang('notify.no_phone')
+        end
     end
     return Kora.lang('notify.phone_unavailable')
 end
@@ -225,7 +261,9 @@ local lastToggle = -TOGGLE_DEBOUNCE_MS
 
 local function togglePhone()
     local now = GetGameTimer()
-    if now - lastToggle < TOGGLE_DEBOUNCE_MS then return end
+    if now - lastToggle < TOGGLE_DEBOUNCE_MS then
+        return
+    end
     lastToggle = now
     if KoraPhone.State.open then
         KoraPhone.Close(false)
@@ -251,12 +289,20 @@ Kora.keybind.add({
 })
 
 exports('OpenPhone', KoraPhone.Open)
-exports('ClosePhone', function() KoraPhone.Close(false) end)
-exports('IsPhoneOpen', function() return KoraPhone.State.open end)
-exports('PushNotification', function(notification) return KoraPhone.Notifications.Push(notification) end)
+exports('ClosePhone', function()
+    KoraPhone.Close(false)
+end)
+exports('IsPhoneOpen', function()
+    return KoraPhone.State.open
+end)
+exports('PushNotification', function(notification)
+    return KoraPhone.Notifications.Push(notification)
+end)
 
 AddEventHandler('onClientResourceStop', function(resource)
-    if resource ~= GetCurrentResourceName() then return end
+    if resource ~= GetCurrentResourceName() then
+        return
+    end
     KoraPhone.Close(true)
     KoraPhone.Calls.Cleanup(false)
 end)

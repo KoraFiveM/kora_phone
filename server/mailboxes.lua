@@ -63,30 +63,50 @@ end
 
 function M.startDirect(src, p)
     local device, err = KoraPhone.Permissions.requireDevice(src)
-    if not device then return err end
+    if not device then
+        return err
+    end
     local number, numberError = PhoneValidation.phoneNumber(p.to)
-    if not number then return fail(numberError) end
-    if not device.cellular then return fail('Insert an active SIM to start a conversation') end
-    if number == device.phoneNumber then return fail('Cannot message your own number') end
+    if not number then
+        return fail(numberError)
+    end
+    if not device.cellular then
+        return fail('Insert an active SIM to start a conversation')
+    end
+    if number == device.phoneNumber then
+        return fail('Cannot message your own number')
+    end
     return PhoneResult(conversation(Mailboxes.ensureThread(device.id, number)))
 end
 
 local function parseCursor(p)
     local page, validationError = PhoneValidation.page(p)
-    if not page then return nil, nil, validationError end
-    if p.cursorId == nil then return page, nil end
-    if not page.cursor then return nil, nil, 'cursor is required with cursorId' end
+    if not page then
+        return nil, nil, validationError
+    end
+    if p.cursorId == nil then
+        return page, nil
+    end
+    if not page.cursor then
+        return nil, nil, 'cursor is required with cursorId'
+    end
     local cursorId
     cursorId, validationError = PhoneValidation.integer(p.cursorId, 'cursorId', 1)
-    if not cursorId then return nil, nil, validationError end
+    if not cursorId then
+        return nil, nil, validationError
+    end
     return page, cursorId
 end
 
 function M.listConversations(src, p)
     local device, err = KoraPhone.Permissions.requireDevice(src)
-    if not device then return err end
+    if not device then
+        return err
+    end
     local page, cursorId, cursorError = parseCursor(p)
-    if not page then return fail(cursorError) end
+    if not page then
+        return fail(cursorError)
+    end
     local threads = Mailboxes.listThreads(device.id, page.limit, page.cursor, cursorId)
     local results = {}
     for _, thread in ipairs(threads) do
@@ -109,12 +129,18 @@ end
 
 function M.list(src, p)
     local device, err = KoraPhone.Permissions.requireDevice(src)
-    if not device then return err end
+    if not device then
+        return err
+    end
     local thread = Mailboxes.findThread(device.id, tonumber(p.conversationId) or 0)
-    if not thread then return fail('Conversation not found') end
+    if not thread then
+        return fail('Conversation not found')
+    end
     local limit = math.min(MAX_PAGE, math.max(1, tonumber(p.limit) or DEFAULT_PAGE))
     local items = Mailboxes.listMessages(device.id, thread.peer_number, tonumber(p.cursor) or MAX_ID, limit)
-    for _, item in ipairs(items) do decorate(item, thread) end
+    for _, item in ipairs(items) do
+        decorate(item, thread)
+    end
     return PhoneResult({ items = items, nextCursor = #items == limit and items[#items].id or nil })
 end
 
@@ -123,7 +149,9 @@ local function replayExisting(existing, device, thread, number, mediaId, body)
     local sameContent = existing.body == body
         and existing.peer_number == number
         and (tonumber(existing.media_id) or 0) == mediaId
-    if not sameContent then return fail('Message request already used') end
+    if not sameContent then
+        return fail('Message request already used')
+    end
     local saved = message(existing.id, device, thread)
     saved.replayed = true
     return PhoneResult(saved)
@@ -131,15 +159,25 @@ end
 
 function M.send(src, p)
     local device, err = KoraPhone.Permissions.requireDevice(src)
-    if not device then return err end
-    if not device.cellular then return fail('An active SIM is required to send texts') end
+    if not device then
+        return err
+    end
+    if not device.cellular then
+        return fail('An active SIM is required to send texts')
+    end
     local contract, contractError = PhoneContracts.message(p)
-    if not contract then return fail(contractError) end
+    if not contract then
+        return fail(contractError)
+    end
     local thread = contract.conversationId and Mailboxes.findThread(device.id, tonumber(contract.conversationId) or 0)
     local number = PhoneValidation.phoneNumber(thread and thread.peer_number or contract.to)
-    if not number then return fail('Archived group history is read-only') end
+    if not number then
+        return fail('Archived group history is read-only')
+    end
     local recipient = KoraPhone.Repositories.Phones.findByNumber(number)
-    if not recipient or number == device.phoneNumber then return fail('That number is unavailable') end
+    if not recipient or number == device.phoneNumber then
+        return fail('That number is unavailable')
+    end
     if KoraPhone.Repositories.Blocks.isEitherBlocked(device.id, recipient.id) then
         return fail('Messaging is unavailable for this contact')
     end
@@ -151,12 +189,17 @@ function M.send(src, p)
     end
     local requestId = tostring(contract.clientRequestId)
     local existing = Mailboxes.findByRequest(device.id, requestId)
-    if existing then return replayExisting(existing, device, thread, number, mediaId, contract.body) end
+    if existing then
+        return replayExisting(existing, device, thread, number, mediaId, contract.body)
+    end
     local delivered = Mailboxes.deliver(
         { deviceId = device.id, number = device.phoneNumber },
         recipient.id,
-        { peerNumber = number, body = contract.body, mediaId = mediaId, requestId = requestId })
-    if not delivered then return fail('Message could not be delivered') end
+        { peerNumber = number, body = contract.body, mediaId = mediaId, requestId = requestId }
+    )
+    if not delivered then
+        return fail('Message could not be delivered')
+    end
     local sentId = Mailboxes.idByRequest(device.id, requestId)
     local target = KoraPhone.Sessions.sourceByNumber(number)
     if target then
@@ -171,16 +214,22 @@ end
 
 function M.markRead(src, p)
     local device, err = KoraPhone.Permissions.requireDevice(src)
-    if not device then return err end
+    if not device then
+        return err
+    end
     local thread = Mailboxes.findThread(device.id, tonumber(p.conversationId) or 0)
-    if not thread then return fail('Conversation not found') end
+    if not thread then
+        return fail('Conversation not found')
+    end
     Mailboxes.markRead(device.id, thread.peer_number)
     return PhoneResult(true)
 end
 
 function M.deleteForSelf(src, p)
     local device, err = KoraPhone.Permissions.requireDevice(src)
-    if not device then return err end
+    if not device then
+        return err
+    end
     Mailboxes.deleteForDevice(device.id, tonumber(p.messageId) or 0)
     return PhoneResult(true)
 end

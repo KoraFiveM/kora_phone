@@ -2,21 +2,22 @@ KoraPhone = KoraPhone or {}
 local Calls = {}
 
 local function validCall(call)
-    return type(call) == 'table'
-        and type(call.id) == 'string'
-        and #call.id == 36
-        and type(call.status) == 'string'
+    return type(call) == 'table' and type(call.id) == 'string' and #call.id == 36 and type(call.status) == 'string'
 end
 
 local function participantEvent(action, call)
-    if not validCall(call) then return false end
+    if not validCall(call) then
+        return false
+    end
     KoraPhone.State.activeCall = call
     KoraPhone.SendNui(action, call)
     return true
 end
 
 RegisterNetEvent('kora_phone:client:calls:incoming', function(call)
-    if KoraPhone.State.activeCall and KoraPhone.State.activeCall.id ~= (call and call.id) then return end
+    if KoraPhone.State.activeCall and KoraPhone.State.activeCall.id ~= (call and call.id) then
+        return
+    end
     if participantEvent('calls:incoming', call) and not KoraPhone.State.open then
         if KoraPhone.State.quiet then
             -- Do Not Disturb: leave the phone closed and drop a silent note in the notification shade.
@@ -33,22 +34,32 @@ RegisterNetEvent('kora_phone:client:calls:incoming', function(call)
 end)
 
 RegisterNetEvent('kora_phone:client:calls:outgoing', function(call)
-    if KoraPhone.State.activeCall and KoraPhone.State.activeCall.id ~= (call and call.id) then return end
+    if KoraPhone.State.activeCall and KoraPhone.State.activeCall.id ~= (call and call.id) then
+        return
+    end
     participantEvent('calls:outgoing', call)
 end)
 
 RegisterNetEvent('kora_phone:client:calls:accepted', function(call)
-    if not validCall(call) or type(call.voiceChannel) ~= 'number' then return end
+    if not validCall(call) or type(call.voiceChannel) ~= 'number' then
+        return
+    end
     local current = KoraPhone.State.activeCall
-    if current and current.id ~= call.id then return end
+    if current and current.id ~= call.id then
+        return
+    end
     KoraPhone.State.activeCall = call
     participantEvent('calls:accepted', call)
 end)
 
 -- A WebRTC offer/answer/ICE candidate from the other side of the call, passed straight to the NUI's own peer connection.
 RegisterNetEvent('kora_phone:client:calls:signal', function(signal)
-    if type(signal) ~= 'table' then return end
-    if not KoraPhone.State.activeCall or KoraPhone.State.activeCall.id~=signal.id then return end
+    if type(signal) ~= 'table' then
+        return
+    end
+    if not KoraPhone.State.activeCall or KoraPhone.State.activeCall.id ~= signal.id then
+        return
+    end
     KoraPhone.SendNui('videoSignal', signal)
 end)
 
@@ -60,9 +71,13 @@ RegisterNetEvent('kora_phone:client:calls:videoControl', function(control)
 end)
 
 RegisterNetEvent('kora_phone:client:calls:ended', function(payload)
-    if type(payload) ~= 'table' or type(payload.id) ~= 'string' then return end
+    if type(payload) ~= 'table' or type(payload.id) ~= 'string' then
+        return
+    end
     local current = KoraPhone.State.activeCall
-    if current and current.id ~= payload.id then return end
+    if current and current.id ~= payload.id then
+        return
+    end
     KoraPhone.Voice.Leave()
     KoraPhone.State.activeCall = nil
     KoraPhone.SendNui('calls:ended', payload)

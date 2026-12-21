@@ -7,7 +7,8 @@ local Cloud = KoraPhone.Repositories.Cloud
 local function carriedPhonesAndSims(src)
     local phones, sims = {}, {}
     for _, item in ipairs(H.heldHandsets(src)) do
-        phones[#phones + 1] = { slot = item.slot, model = Config.Handsets[item.name], id = item.info and item.info.handsetId }
+        phones[#phones + 1] =
+            { slot = item.slot, model = Config.Handsets[item.name], id = item.info and item.info.handsetId }
     end
     for _, item in ipairs(H.itemsNamed(src, Config.SimItem)) do
         sims[#sims + 1] = { slot = item.slot, id = item.info and item.info.simId }
@@ -57,9 +58,13 @@ end
 H.operations.status = {
     needsDevice = false,
     run = function(src)
-        if not H.current(src, true) then return statusWithoutHandset(src) end
+        if not H.current(src, true) then
+            return statusWithoutHandset(src)
+        end
         local device, err = H.require(src, true)
-        if not device then return err end
+        if not device then
+            return err
+        end
         return handsetStatus(src, device)
     end,
 }
@@ -72,8 +77,12 @@ H.operations.faceUnlock = {
             return H.fail('Face ID did not recognise you')
         end
         local state = KoraPhone.Repositories.Phones.pinState(device.id)
-        if state and (tonumber(state.lockedUntil) or 0) > os.time() then return H.fail('Unlock is temporarily locked') end
-        if not H.stillHeld(src, device) then return H.fail('Handset is no longer held') end
+        if state and (tonumber(state.lockedUntil) or 0) > os.time() then
+            return H.fail('Unlock is temporarily locked')
+        end
+        if not H.stillHeld(src, device) then
+            return H.fail('Handset is no longer held')
+        end
         KoraPhone.Sessions.ensure(src, device).unlocked = true
         return PhoneResult({ unlocked = true })
     end,
@@ -81,7 +90,9 @@ H.operations.faceUnlock = {
 
 H.operations.faceEnroll = {
     run = function(src, _, device)
-        if not H.hasPin(device) then return H.fail('Set a backup PIN first') end
+        if not H.hasPin(device) then
+            return H.fail('Set a backup PIN first')
+        end
         KoraPhone.Repositories.Handsets.setFace(device.handsetId, H.citizenId(src))
         return PhoneResult(true)
     end,
@@ -93,9 +104,15 @@ H.operations.faceEnroll = {
 ---@return table
 function H.action(src, payload)
     local operation = H.operations[payload.op]
-    if operation and operation.needsDevice == false then return operation.run(src, payload) end
+    if operation and operation.needsDevice == false then
+        return operation.run(src, payload)
+    end
     local device, err = H.require(src, operation and operation.allowLocked or false)
-    if not device then return err end
-    if not operation then return H.fail('Unknown handset action') end
+    if not device then
+        return err
+    end
+    if not operation then
+        return H.fail('Unknown handset action')
+    end
     return operation.run(src, payload, device)
 end

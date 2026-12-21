@@ -20,7 +20,9 @@ function KoraPhone.Sessions.open(source, device)
         unlocked = false,
         handsetId = device.handsetId,
     }
-    if device.cellular then Sessions.byNumber[device.phoneNumber] = source end
+    if device.cellular then
+        Sessions.byNumber[device.phoneNumber] = source
+    end
 end
 
 -- Reuse the live session (keeping its unlocked state) when the same device re-bootstraps.
@@ -51,7 +53,9 @@ end
 ---@return integer|nil source
 function KoraPhone.Sessions.sourceByNumber(number)
     local source = Sessions.byNumber[number]
-    if not source then return nil end
+    if not source then
+        return nil
+    end
     local session = Sessions.bySource[source]
     local device = KoraPhone.Handsets.current(source, false)
     local stale = not device

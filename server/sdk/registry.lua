@@ -12,9 +12,13 @@ KoraPhone.SDK.Registry = Registry
 ---@return boolean ok
 ---@return string? err
 function Registry.register(raw, resource, opts)
-    if type(resource) ~= 'string' or resource == '' then return false, 'INVALID_MANIFEST: unknown resource' end
+    if type(resource) ~= 'string' or resource == '' then
+        return false, 'INVALID_MANIFEST: unknown resource'
+    end
     local manifest, err = KoraPhone.SDK.Manifest.validate(raw)
-    if not manifest then return false, err end
+    if not manifest then
+        return false, err
+    end
 
     local existing = Registry.apps[manifest.id]
     if existing and existing.resource ~= resource then
@@ -45,28 +49,42 @@ end
 ---@param resource? string when given, only the owning resource may remove the app
 function Registry.remove(id, resource)
     local app = Registry.get(id)
-    if not app then return false end
-    if resource and app.resource ~= resource then return false end
+    if not app then
+        return false
+    end
+    if resource and app.resource ~= resource then
+        return false
+    end
     Registry.apps[id] = nil
-    for _, listener in ipairs(Registry.removeListeners) do listener(id) end
+    for _, listener in ipairs(Registry.removeListeners) do
+        listener(id)
+    end
     return true
 end
 
 function Registry.removeByResource(resource)
     local ids = {}
     for id, app in pairs(Registry.apps) do
-        if app.resource == resource then ids[#ids + 1] = id end
+        if app.resource == resource then
+            ids[#ids + 1] = id
+        end
     end
     table.sort(ids)
-    for _, id in ipairs(ids) do Registry.remove(id) end
+    for _, id in ipairs(ids) do
+        Registry.remove(id)
+    end
     return #ids
 end
 
 --- Sorted array of every registered app.
 function Registry.list()
     local list = {}
-    for _, app in pairs(Registry.apps) do list[#list + 1] = app end
-    table.sort(list, function(a, b) return a.id < b.id end)
+    for _, app in pairs(Registry.apps) do
+        list[#list + 1] = app
+    end
+    table.sort(list, function(a, b)
+        return a.id < b.id
+    end)
     return list
 end
 
@@ -76,12 +94,18 @@ end
 
 -- Job gating is a display filter only: it decides what the store shows.
 function Registry.jobMatches(app, job)
-    if not app.job then return true end
-    if type(job) ~= 'table' or not job.name then return false end
+    if not app.job then
+        return true
+    end
+    if type(job) ~= 'table' or not job.name then
+        return false
+    end
     local grade = type(job.grade) == 'table' and job.grade.level or job.grade
     grade = tonumber(grade) or 0
     for _, rule in ipairs(app.job) do
-        if rule.name == job.name and (rule.grade == nil or grade >= rule.grade) then return true end
+        if rule.name == job.name and (rule.grade == nil or grade >= rule.grade) then
+            return true
+        end
     end
     return false
 end

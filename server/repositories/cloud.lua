@@ -26,14 +26,18 @@ function Cloud.readContent(deviceId)
     return {
         contacts = Db.rows(
             'SELECT display_name, phone_number, is_favorite, avatar_media_id FROM phone_contacts WHERE owner_device_id = ?',
-            { deviceId }),
+            { deviceId }
+        ),
         items = Db.rows('SELECT kind, item_key, payload FROM phone_items WHERE device_id = ?', { deviceId }),
         media = Db.rows(SNAPSHOT_MEDIA_SQL, { deviceId, deviceId, deviceId, deviceId, deviceId, deviceId }),
-        messages = Db.rows([[
+        messages = Db.rows(
+            [[
             SELECT peer_number, sender_number, body, request_id, UNIX_TIMESTAMP(created_at) AS created_at,
                    is_read, is_outgoing, media_id
             FROM phone_mailboxes WHERE device_id = ? ORDER BY id
-        ]], { deviceId }),
+        ]],
+            { deviceId }
+        ),
     }
 end
 
@@ -47,7 +51,10 @@ function Cloud.clearContentStatements(deviceId)
         { sql = 'DELETE FROM phone_items WHERE device_id = ?', params = { deviceId } },
         { sql = 'DELETE FROM phone_mailboxes WHERE device_id = ?', params = { deviceId } },
         { sql = 'DELETE FROM phone_threads WHERE device_id = ?', params = { deviceId } },
-        { sql = 'UPDATE phone_media SET deleted_at = CURRENT_TIMESTAMP WHERE owner_device_id = ?', params = { deviceId } },
+        {
+            sql = 'UPDATE phone_media SET deleted_at = CURRENT_TIMESTAMP WHERE owner_device_id = ?',
+            params = { deviceId },
+        },
         { sql = 'DELETE FROM phone_gallery_links WHERE device_id = ?', params = { deviceId } },
         {
             sql = 'INSERT IGNORE INTO phone_call_hidden (device_id, call_id) '
@@ -119,7 +126,10 @@ end
 ---@param recoveryCode string
 ---@return table|nil
 function Cloud.findByRecoveryCode(accountId, recoveryCode)
-    return Db.row('SELECT * FROM phone_cloud_accounts WHERE id = ? AND recovery_hash = SHA2(?, 256)', { accountId, recoveryCode })
+    return Db.row(
+        'SELECT * FROM phone_cloud_accounts WHERE id = ? AND recovery_hash = SHA2(?, 256)',
+        { accountId, recoveryCode }
+    )
 end
 
 ---@param accountId string
@@ -150,14 +160,21 @@ function Cloud.rotateRecovery(accountId, recoveryCode)
             sql = 'UPDATE phone_cloud_accounts SET recovery_hash = SHA2(?, 256), revision = revision + 1 WHERE id = ?',
             params = { recoveryCode, accountId },
         },
-        { sql = 'UPDATE phone_handsets SET account_id = NULL, cloud_revision = 0 WHERE account_id = ?', params = { accountId } },
+        {
+            sql = 'UPDATE phone_handsets SET account_id = NULL, cloud_revision = 0 WHERE account_id = ?',
+            params = { accountId },
+        },
     })
 end
 
 local function addTimestamp(createdAt)
     local number = tonumber(createdAt)
-    if not number then return '?', createdAt end
-    if number >= MILLISECOND_THRESHOLD then number = number / 1000 end
+    if not number then
+        return '?', createdAt
+    end
+    if number >= MILLISECOND_THRESHOLD then
+        number = number / 1000
+    end
     return 'FROM_UNIXTIME(?)', math.floor(number)
 end
 
@@ -169,40 +186,67 @@ end
 ---@return boolean
 function Cloud.restore(device, account, content)
     local statements = Cloud.clearContentStatements(device.id)
-    local function add(sql, params) statements[#statements + 1] = { sql = sql, params = params } end
+    local function add(sql, params)
+        statements[#statements + 1] = { sql = sql, params = params }
+    end
     local mediaIds = {}
     for _, media in ipairs(content.media or {}) do
         mediaIds[tostring(media.id)] = media.id
         if media.is_gallery == nil or media.is_gallery == 1 or media.is_gallery == true then
-            add('INSERT IGNORE INTO phone_gallery_links (device_id, media_id) SELECT ?, id FROM phone_media WHERE id = ?',
-                { device.id, media.id })
+            add(
+                'INSERT IGNORE INTO phone_gallery_links (device_id, media_id) SELECT ?, id FROM phone_media WHERE id = ?',
+                { device.id, media.id }
+            )
         end
     end
     for _, contact in ipairs(content.contacts or {}) do
-        add([[INSERT INTO phone_contacts (owner_device_id, display_name, phone_number, is_favorite, avatar_media_id)
-            VALUES (?, ?, ?, ?, NULLIF(?, 0))]], {
-            device.id, contact.display_name, contact.phone_number, contact.is_favorite,
-            mediaIds[tostring(contact.avatar_media_id)] or 0,
-        })
+        add(
+            [[INSERT INTO phone_contacts (owner_device_id, display_name, phone_number, is_favorite, avatar_media_id)
+            VALUES (?, ?, ?, ?, NULLIF(?, 0))]],
+            {
+                device.id,
+                contact.display_name,
+                contact.phone_number,
+                contact.is_favorite,
+                mediaIds[tostring(contact.avatar_media_id)] or 0,
+            }
+        )
     end
     for _, item in ipairs(content.items or {}) do
         local payload = type(item.payload) == 'table' and json.encode(item.payload) or item.payload
-        add('INSERT INTO phone_items (device_id, kind, item_key, payload) VALUES (?, ?, ?, ?)',
-            { device.id, item.kind, item.item_key, payload })
+        add(
+            'INSERT INTO phone_items (device_id, kind, item_key, payload) VALUES (?, ?, ?, ?)',
+            { device.id, item.kind, item.item_key, payload }
+        )
     end
     for _, message in ipairs(content.messages or {}) do
         local createdSql, createdValue = addTimestamp(message.created_at)
-        add(([[INSERT INTO phone_mailboxes
+        add(
+            ([[INSERT INTO phone_mailboxes
                 (device_id, peer_number, sender_number, body, request_id, created_at, is_read, is_outgoing, media_id)
-            VALUES (?, ?, ?, ?, ?, %s, ?, ?, NULLIF(?, 0))]]):format(createdSql), {
-            device.id, message.peer_number, message.sender_number, message.body, message.request_id,
-            createdValue, message.is_read, message.is_outgoing or 0, mediaIds[tostring(message.media_id)] or 0,
-        })
-        add('INSERT IGNORE INTO phone_threads (device_id, peer_number) VALUES (?, ?)', { device.id, message.peer_number })
+            VALUES (?, ?, ?, ?, ?, %s, ?, ?, NULLIF(?, 0))]]):format(createdSql),
+            {
+                device.id,
+                message.peer_number,
+                message.sender_number,
+                message.body,
+                message.request_id,
+                createdValue,
+                message.is_read,
+                message.is_outgoing or 0,
+                mediaIds[tostring(message.media_id)] or 0,
+            }
+        )
+        add(
+            'INSERT IGNORE INTO phone_threads (device_id, peer_number) VALUES (?, ?)',
+            { device.id, message.peer_number }
+        )
     end
     local settings = type(content.settings) == 'table' and json.encode(content.settings) or content.settings or '{}'
     add('UPDATE phone_devices SET settings_json = ? WHERE id = ?', { settings, device.id })
-    add('UPDATE phone_handsets SET account_id = ?, cloud_revision = ?, is_reset = 0 WHERE id = ?',
-        { account.id, account.revision, device.handsetId })
+    add(
+        'UPDATE phone_handsets SET account_id = ?, cloud_revision = ?, is_reset = 0 WHERE id = ?',
+        { account.id, account.revision, device.handsetId }
+    )
     return Db.transaction(statements)
 end

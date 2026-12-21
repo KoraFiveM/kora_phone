@@ -9,7 +9,9 @@ end
 
 local function waitForDatabase()
     local deadline = GetGameTimer() + Config.Server.DatabaseReadyTimeoutMs
-    while GetGameTimer() < deadline and not KoraPhone.Database.isReady() do Wait(DATABASE_POLL_MS) end
+    while GetGameTimer() < deadline and not KoraPhone.Database.isReady() do
+        Wait(DATABASE_POLL_MS)
+    end
     return KoraPhone.Database.isReady()
 end
 
@@ -30,7 +32,8 @@ CreateThread(function()
         return stopResource('phone.handset_setup_failed', 'Handset setup failed', startError)
     end
     Kora.logging.event('phone.server_ready', 0, {
-        level = 'info', message = 'Server foundation ready',
+        level = 'info',
+        message = 'Server foundation ready',
         version = GetResourceMetadata(GetCurrentResourceName(), 'version', 0) or 'unknown',
     })
 end)
@@ -38,9 +41,13 @@ end)
 RegisterNetEvent('kora_phone:server:phone:closed', function()
     local requestSource = source
     KoraPhone.Services.Calling.disconnect(requestSource, 'phone_put_away')
-    if not KoraPhone.RateLimits.consume(requestSource, 'mutation') then return end
+    if not KoraPhone.RateLimits.consume(requestSource, 'mutation') then
+        return
+    end
     local session = KoraPhone.Sessions.bySource[requestSource]
-    if session then session.unlocked = false end
+    if session then
+        session.unlocked = false
+    end
 end)
 
 -- /phonereset [id]: wipes a player's phone settings and PIN so the setup screen shows again.
@@ -53,11 +60,15 @@ RegisterCommand('phonereset', function(caller, args)
             Kora.notify.send(caller, { title = 'Phone', message = message, type = 'info', duration = 4000 })
         end
     end
-    if caller ~= 0 and not KoraPhone.Services.Moderation.isModerator(caller) then return reply('No permission') end
+    if caller ~= 0 and not KoraPhone.Services.Moderation.isModerator(caller) then
+        return reply('No permission')
+    end
     local target = tonumber(args[1]) or caller
     local citizenId = target ~= 0 and KoraPhone.GetCitizenId(target)
     local device = citizenId and KoraPhone.Handsets.current(target, false)
-    if not device then return reply('No phone found for player ' .. tostring(args[1] or target)) end
+    if not device then
+        return reply('No phone found for player ' .. tostring(args[1] or target))
+    end
     -- setupComplete=false, not '{}': the UI merges bootstrap settings over its cached ones, so a missing key would keep the old true.
     KoraPhone.Repositories.Phones.updateSettings(device.id, json.encode({ setupComplete = false }))
     -- Clearing the PIN also drops the handset's Face ID enrolment.
@@ -81,13 +92,15 @@ exports('GetSourceByPhoneNumber', function(phoneNumber)
 end)
 
 exports('SendNotification', function(target, notification)
-    if type(target) ~= 'number' or type(notification) ~= 'table' then return false end
+    if type(target) ~= 'number' or type(notification) ~= 'table' then
+        return false
+    end
     TriggerClientEvent('kora_phone:client:notification', target, {
         app = tostring(notification.app or 'system'):sub(1, 32),
         title = tostring(notification.title or ''):sub(1, 80),
         body = tostring(notification.body or ''):sub(1, 240),
         message = tostring(notification.body or ''):sub(1, 240),
-        data = type(notification.data) == 'table' and notification.data or {}
+        data = type(notification.data) == 'table' and notification.data or {},
     })
     return true
 end)

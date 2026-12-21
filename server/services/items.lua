@@ -12,19 +12,27 @@ function Items.forDevice(deviceId)
     for _, row in ipairs(KoraPhone.Repositories.Items.list(deviceId)) do
         local ok, decoded = pcall(json.decode, row.payload)
         local group = out[GROUP[row.kind]]
-        if ok and type(decoded) == 'table' and group then group[#group + 1] = decoded end
+        if ok and type(decoded) == 'table' and group then
+            group[#group + 1] = decoded
+        end
     end
     return out
 end
 
 function Items.save(source, payload)
     local device, err = KoraPhone.Permissions.requireDevice(source)
-    if not device then return err end
+    if not device then
+        return err
+    end
     payload = type(payload) == 'table' and payload or {}
     local kind = payload.kind
-    if not GROUP[kind] then return invalid('kind is invalid') end
+    if not GROUP[kind] then
+        return invalid('kind is invalid')
+    end
     local item, validationError = PhoneValidation.item(kind, payload.item)
-    if not item then return invalid(validationError) end
+    if not item then
+        return invalid(validationError)
+    end
     local repo = KoraPhone.Repositories.Items
     if not repo.exists(device.id, kind, item.id) and repo.count(device.id, kind) >= Config.Server.Items[kind] then
         return PhoneError(
@@ -40,11 +48,17 @@ end
 
 function Items.remove(source, payload)
     local device, err = KoraPhone.Permissions.requireDevice(source)
-    if not device then return err end
+    if not device then
+        return err
+    end
     payload = type(payload) == 'table' and payload or {}
-    if not GROUP[payload.kind] then return invalid('kind is invalid') end
+    if not GROUP[payload.kind] then
+        return invalid('kind is invalid')
+    end
     local id, validationError = PhoneValidation.string(payload.id, 'id', 1, 64)
-    if not id then return invalid(validationError) end
+    if not id then
+        return invalid(validationError)
+    end
     KoraPhone.Repositories.Items.remove(device.id, payload.kind, id)
     return PhoneResult({ id = id })
 end

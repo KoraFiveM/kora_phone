@@ -31,10 +31,13 @@ end
 ---@param peerNumber string
 ---@return table|nil
 function Mailboxes.latestMessage(deviceId, peerNumber)
-    return Db.row([[
+    return Db.row(
+        [[
         SELECT id, body, UNIX_TIMESTAMP(created_at) AS at FROM phone_mailboxes
         WHERE device_id = ? AND peer_number = ? ORDER BY id DESC LIMIT 1
-    ]], { deviceId, peerNumber })
+    ]],
+        { deviceId, peerNumber }
+    )
 end
 
 ---@param deviceId integer
@@ -43,7 +46,8 @@ end
 function Mailboxes.unreadCount(deviceId, peerNumber)
     return Db.number(
         'SELECT COUNT(*) FROM phone_mailboxes WHERE device_id = ? AND peer_number = ? AND is_read = 0',
-        { deviceId, peerNumber })
+        { deviceId, peerNumber }
+    )
 end
 
 ---One message with its media, scoped to the owning device.
@@ -51,10 +55,13 @@ end
 ---@param deviceId integer
 ---@return table|nil
 function Mailboxes.findMessage(messageId, deviceId)
-    return Db.row(([[
+    return Db.row(
+        ([[
         SELECT %s FROM phone_mailboxes b LEFT JOIN phone_media m ON m.id = b.media_id
         WHERE b.id = ? AND b.device_id = ?
-    ]]):format(MESSAGE_COLUMNS), { messageId, deviceId })
+    ]]):format(MESSAGE_COLUMNS),
+        { messageId, deviceId }
+    )
 end
 
 ---@param deviceId integer
@@ -112,10 +119,13 @@ end
 ---@param limit integer
 ---@return table[]
 function Mailboxes.listMessages(deviceId, peerNumber, cursor, limit)
-    return Db.rows(([[
+    return Db.rows(
+        ([[
         SELECT %s FROM phone_mailboxes b LEFT JOIN phone_media m ON m.id = b.media_id
         WHERE b.device_id = ? AND b.peer_number = ? AND b.id < ? ORDER BY b.id DESC LIMIT ?
-    ]]):format(MESSAGE_COLUMNS), { deviceId, peerNumber, cursor or MAX_ID, limit })
+    ]]):format(MESSAGE_COLUMNS),
+        { deviceId, peerNumber, cursor or MAX_ID, limit }
+    )
 end
 
 ---Writes the sender's copy and the recipient's copy of a text in one transaction.
@@ -128,13 +138,24 @@ function Mailboxes.deliver(sender, recipientDeviceId, message)
         {
             sql = 'INSERT INTO phone_mailboxes (device_id, peer_number, sender_number, body, media_id, request_id, is_read, is_outgoing) '
                 .. 'VALUES (?, ?, ?, ?, NULLIF(?, 0), ?, 1, 1)',
-            params = { sender.deviceId, message.peerNumber, sender.number, message.body, message.mediaId, message.requestId },
+            params = {
+                sender.deviceId,
+                message.peerNumber,
+                sender.number,
+                message.body,
+                message.mediaId,
+                message.requestId,
+            },
         },
         {
             sql = 'INSERT INTO phone_mailboxes (device_id, peer_number, sender_number, body, media_id, request_id, is_outgoing) '
                 .. 'VALUES (?, ?, ?, ?, NULLIF(?, 0), ?, 0)',
             params = {
-                recipientDeviceId, sender.number, sender.number, message.body, message.mediaId,
+                recipientDeviceId,
+                sender.number,
+                sender.number,
+                message.body,
+                message.mediaId,
                 Mailboxes.receivedRequestId(sender.deviceId, message.requestId),
             },
         },

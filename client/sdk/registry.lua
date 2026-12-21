@@ -10,23 +10,37 @@ KoraPhone.SDK.ClientRegistry = ClientRegistry
 -- Job gating is a display filter, same trust level as the rest of this NUI: it decides what
 -- the App Store SHOWS, not a security boundary.
 local function matchesOne(current, spec)
-    if type(spec) == 'string' then return current.name == spec end
-    if type(spec) ~= 'table' or current.name ~= spec.name then return false end
-    if spec.grade == nil then return true end
+    if type(spec) == 'string' then
+        return current.name == spec
+    end
+    if type(spec) ~= 'table' or current.name ~= spec.name then
+        return false
+    end
+    if spec.grade == nil then
+        return true
+    end
     local grade = current.grade
     -- Grades are one-based (kora_core): spec.grade is the minimum one-based grade, same as the server.
-    if type(grade) == 'table' then grade = grade.level end
+    if type(grade) == 'table' then
+        grade = grade.level
+    end
     return type(grade) == 'number' and grade >= spec.grade
 end
 
 function ClientRegistry.jobMatches(job)
-    if job == nil then return true end
+    if job == nil then
+        return true
+    end
     local player = exports.kora_core:getPlayerData()
     local current = player and player.job
-    if not current then return false end
+    if not current then
+        return false
+    end
     if type(job) == 'table' and job[1] ~= nil then
         for _, spec in ipairs(job) do
-            if matchesOne(current, spec) then return true end
+            if matchesOne(current, spec) then
+                return true
+            end
         end
         return false
     end
@@ -35,9 +49,15 @@ end
 
 -- A function handed over through an export arrives as a callable funcref table.
 function ClientRegistry.callable(value)
-    if type(value) == 'function' then return value end
-    if type(value) ~= 'table' then return nil end
-    if type(rawget(value, '__cfx_functionReference')) == 'string' then return value end
+    if type(value) == 'function' then
+        return value
+    end
+    if type(value) ~= 'table' then
+        return nil
+    end
+    if type(rawget(value, '__cfx_functionReference')) == 'string' then
+        return value
+    end
     local meta = getmetatable(value)
     return type(meta) == 'table' and meta.__call ~= nil and value or nil
 end
@@ -47,7 +67,9 @@ end
 local function stripResourcePrefix(ui, resource)
     ui = ui:gsub('^@', '')
     local prefix = resource .. '/'
-    if not ui:find('^https?://') and ui:sub(1, #prefix) == prefix then ui = ui:sub(#prefix + 1) end
+    if not ui:find('^https?://') and ui:sub(1, #prefix) == prefix then
+        ui = ui:sub(#prefix + 1)
+    end
     return ui
 end
 
@@ -63,7 +85,9 @@ function ClientRegistry.register(app, invokingResource)
     if type(app) ~= 'table' or type(app.identifier) ~= 'string' or app.identifier == '' then
         return false, 'INVALID_APP'
     end
-    if type(app.ui) ~= 'string' or app.ui == '' then return false, 'INVALID_UI' end
+    if type(app.ui) ~= 'string' or app.ui == '' then
+        return false, 'INVALID_UI'
+    end
     local resource = text(app.resource, invokingResource or 'unknown')
     ClientRegistry.apps[app.identifier] = {
         identifier = app.identifier,
@@ -88,8 +112,12 @@ function ClientRegistry.register(app, invokingResource)
 end
 
 function ClientRegistry.unregister(identifier)
-    if type(identifier) == 'table' then identifier = identifier.identifier or identifier.name end
-    if type(identifier) ~= 'string' or not ClientRegistry.apps[identifier] then return false, 'NOT_FOUND' end
+    if type(identifier) == 'table' then
+        identifier = identifier.identifier or identifier.name
+    end
+    if type(identifier) ~= 'string' or not ClientRegistry.apps[identifier] then
+        return false, 'NOT_FOUND'
+    end
     ClientRegistry.apps[identifier] = nil
     notifyUi()
     return true
@@ -112,19 +140,31 @@ function ClientRegistry.list()
     for _, app in pairs(ClientRegistry.apps) do
         if ClientRegistry.jobMatches(app.job) then
             result[#result + 1] = {
-                id = app.identifier, identifier = app.identifier, name = app.name,
-                description = app.description, resource = app.resource, ui = app.ui,
-                icon = app.icon, defaultApp = app.defaultApp, defaultInstalled = app.defaultApp,
-                price = app.price, permissions = {}, source = 'client',
+                id = app.identifier,
+                identifier = app.identifier,
+                name = app.name,
+                description = app.description,
+                resource = app.resource,
+                ui = app.ui,
+                icon = app.icon,
+                defaultApp = app.defaultApp,
+                defaultInstalled = app.defaultApp,
+                price = app.price,
+                permissions = {},
+                source = 'client',
             }
         end
     end
-    table.sort(result, function(a, b) return a.identifier < b.identifier end)
+    table.sort(result, function(a, b)
+        return a.identifier < b.identifier
+    end)
     return result
 end
 
 function ClientRegistry.sendMessage(identifier, data)
-    if type(identifier) ~= 'string' or not ClientRegistry.apps[identifier] then return false, 'NOT_FOUND' end
+    if type(identifier) ~= 'string' or not ClientRegistry.apps[identifier] then
+        return false, 'NOT_FOUND'
+    end
     SendNUIMessage({ type = 'customMessage', app = identifier, data = data })
     return true
 end
@@ -133,5 +173,7 @@ end
 function ClientRegistry.fire(identifier, event)
     local app = ClientRegistry.apps[identifier]
     local callback = app and app.lifecycle[event]
-    if callback then callback() end
+    if callback then
+        callback()
+    end
 end

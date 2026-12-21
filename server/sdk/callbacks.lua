@@ -13,9 +13,11 @@ Callbacks.MAX_NAME = 48
 Callbacks.MAX_RESULT_BYTES = 64 * 1024
 Callbacks.DEFAULT_RATE_LIMIT = { max = 30, window = 10000 }
 
-
 function Callbacks.validName(name)
-    return type(name) == 'string' and #name >= 1 and #name <= Callbacks.MAX_NAME and name:match(Callbacks.NAME_PATTERN) ~= nil
+    return type(name) == 'string'
+        and #name >= 1
+        and #name <= Callbacks.MAX_NAME
+        and name:match(Callbacks.NAME_PATTERN) ~= nil
 end
 
 function Callbacks.fullName(appId, name)
@@ -30,17 +32,26 @@ end
 --- Runs a registered callback after the full gate. Returns a PhoneResult or PhoneError.
 function Callbacks.invoke(source, appId, name, payload)
     local errors = PhoneConstants.Errors
-    if not Callbacks.validName(name) then return PhoneError(errors.INVALID_INPUT, 'Invalid callback name') end
+    if not Callbacks.validName(name) then
+        return PhoneError(errors.INVALID_INPUT, 'Invalid callback name')
+    end
     local device, app, err = KoraPhone.SDK.Permissions.gate(source, appId)
-    if not device then return err end
+    if not device then
+        return err
+    end
     local entry = Callbacks.handlers[app.id] and Callbacks.handlers[app.id][name]
-    if not entry then return PhoneError(errors.NOT_FOUND, 'Callback is not registered') end
+    if not entry then
+        return PhoneError(errors.NOT_FOUND, 'Callback is not registered')
+    end
 
     local ok, result = pcall(entry.handler, source, payload)
     if not ok then
         Kora.logging.event('phone.sdk.callback_failed', source, {
-            level = 'error', message = 'App callback failed',
-            app = app.id, callback = name, error = tostring(result),
+            level = 'error',
+            message = 'App callback failed',
+            app = app.id,
+            callback = name,
+            error = tostring(result),
         })
         return PhoneError(errors.INTERNAL, 'App callback failed')
     end
@@ -56,10 +67,18 @@ end
 ---@return string? err
 function Callbacks.register(appId, name, handler, resource)
     local app = KoraPhone.SDK.Registry.get(appId)
-    if not app then return false, 'NOT_FOUND: app is not registered' end
-    if app.resource ~= resource then return false, 'FORBIDDEN: app belongs to another resource' end
-    if not Callbacks.validName(name) then return false, 'INVALID_INPUT: callback name is invalid' end
-    if not Kora.util.isCallable(handler) then return false, 'INVALID_INPUT: handler must be a function' end
+    if not app then
+        return false, 'NOT_FOUND: app is not registered'
+    end
+    if app.resource ~= resource then
+        return false, 'FORBIDDEN: app belongs to another resource'
+    end
+    if not Callbacks.validName(name) then
+        return false, 'INVALID_INPUT: callback name is invalid'
+    end
+    if not Kora.util.isCallable(handler) then
+        return false, 'INVALID_INPUT: handler must be a function'
+    end
 
     Callbacks.handlers[appId] = Callbacks.handlers[appId] or {}
     local replaced = Callbacks.handlers[appId][name] ~= nil

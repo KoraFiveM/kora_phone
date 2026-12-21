@@ -24,13 +24,19 @@ end
 -- layout back. Standalone, or if the export is missing or reports the layout
 -- as disabled, fall back to the vanilla DEFAULT_POSITION.
 local function restoreFromHud()
-    if GetResourceState('kora_hud') ~= 'started' then return false end
-    local ok, applied = pcall(function() return exports.kora_hud:applyMinimapLayout() end)
+    if GetResourceState('kora_hud') ~= 'started' then
+        return false
+    end
+    local ok, applied = pcall(function()
+        return exports.kora_hud:applyMinimapLayout()
+    end)
     return ok and applied == true
 end
 
 local function restore()
-    if restoreFromHud() then return end
+    if restoreFromHud() then
+        return
+    end
     local aspect = GetAspectRatio(false)
     local widthFactor = (type(aspect) == 'number' and aspect > 0) and (16 / 9) / aspect or 1.0
     for component, pos in pairs(DEFAULT_POSITION) do
@@ -51,10 +57,16 @@ end
 -- filling the whole screen.
 function Map.Show(x, y, w, h)
     for i = 1, 4 do
-        if type((select(i, x, y, w, h))) ~= 'number' then return false end
+        if type((select(i, x, y, w, h))) ~= 'number' then
+            return false
+        end
     end
-    if w <= 0 or h <= 0 then return false end
-    if not Map.active then Map.previousRadar = not IsRadarHidden() end
+    if w <= 0 or h <= 0 then
+        return false
+    end
+    if not Map.active then
+        Map.previousRadar = not IsRadarHidden()
+    end
     Map.active = true
     DisplayRadar(true)
     position(x, y, w, h)
@@ -62,14 +74,18 @@ function Map.Show(x, y, w, h)
 end
 
 function Map.Hide()
-    if not Map.active then return end
+    if not Map.active then
+        return
+    end
     Map.active = false
     restore()
     DisplayRadar(Map.previousRadar)
 end
 
 function Map.Cleanup()
-    if Map.active then Map.Hide() end
+    if Map.active then
+        Map.Hide()
+    end
 end
 
 local registered = {}
@@ -80,10 +96,18 @@ end
 
 exports('RegisterMapBlip', function(handle, title)
     local owner = GetInvokingResource()
-    if not owner or type(handle) ~= 'number' or math.tointeger(handle) == nil then return false end
-    if not DoesBlipExist(handle) then return false end
-    if type(title) ~= 'string' or #title > 160 or not title:find('%S') then return false end
-    if registered[handle] and registered[handle].owner ~= owner then return false end
+    if not owner or type(handle) ~= 'number' or math.tointeger(handle) == nil then
+        return false
+    end
+    if not DoesBlipExist(handle) then
+        return false
+    end
+    if type(title) ~= 'string' or #title > 160 or not title:find('%S') then
+        return false
+    end
+    if registered[handle] and registered[handle].owner ~= owner then
+        return false
+    end
     registered[handle] = { owner = owner, title = title }
     changed()
     return true
@@ -91,7 +115,9 @@ end)
 
 exports('UnregisterMapBlip', function(handle)
     local record = registered[handle]
-    if not record or record.owner ~= GetInvokingResource() then return false end
+    if not record or record.owner ~= GetInvokingResource() then
+        return false
+    end
     registered[handle] = nil
     changed()
     return true
@@ -99,7 +125,9 @@ end)
 
 AddEventHandler('kora_lib:blips:changed', changed)
 AddEventHandler('onClientResourceStart', function(resource)
-    if resource == 'kora_lib' then changed() end
+    if resource == 'kora_lib' then
+        changed()
+    end
 end)
 
 AddEventHandler('onClientResourceStop', function(resource)
@@ -110,13 +138,17 @@ AddEventHandler('onClientResourceStop', function(resource)
             removed = true
         end
     end
-    if removed or resource == 'kora_lib' then changed() end
+    if removed or resource == 'kora_lib' then
+        changed()
+    end
 end)
 
 function Map.Blips()
     local result, titles = {}, {}
     if GetResourceState('kora_lib') == 'started' then
-        local ok, records = pcall(function() return Kora.blips.getRegistered() end)
+        local ok, records = pcall(function()
+            return Kora.blips.getRegistered()
+        end)
         if ok and type(records) == 'table' then
             for _, record in ipairs(records) do
                 titles[record.handle] = record.label ~= '' and record.label or record.name
@@ -124,23 +156,35 @@ function Map.Blips()
         end
     end
     for handle, record in pairs(registered) do
-        if DoesBlipExist(handle) then titles[handle] = record.title
-        else registered[handle] = nil end
+        if DoesBlipExist(handle) then
+            titles[handle] = record.title
+        else
+            registered[handle] = nil
+        end
     end
     for handle, title in pairs(titles) do
         if DoesBlipExist(handle) then
             local display = GetBlipInfoIdDisplay(handle)
             local at = GetBlipInfoIdCoord(handle)
-            if display >= 2 and display ~= 7 and GetBlipAlpha(handle) > 0
-                and math.abs(at.x) <= 20000 and math.abs(at.y) <= 20000 then
+            if
+                display >= 2
+                and display ~= 7
+                and GetBlipAlpha(handle) > 0
+                and math.abs(at.x) <= 20000
+                and math.abs(at.y) <= 20000
+            then
                 local r, g, b = GetHudColour(GetBlipHudColour(handle))
                 local street = GetStreetNameFromHashKey((GetStreetNameAtCoord(at.x, at.y, at.z)))
                 local zone = GetLabelText(GetNameOfZone(at.x, at.y, at.z))
                 result[#result + 1] = {
-                    id = handle, x = at.x, y = at.y, sprite = GetBlipSprite(handle),
-                    label = title, street = street ~= '' and street or nil,
+                    id = handle,
+                    x = at.x,
+                    y = at.y,
+                    sprite = GetBlipSprite(handle),
+                    label = title,
+                    street = street ~= '' and street or nil,
                     zone = zone ~= 'NULL' and zone or nil,
-                    colour = ('#%02x%02x%02x'):format(r, g, b)
+                    colour = ('#%02x%02x%02x'):format(r, g, b),
                 }
             end
         end

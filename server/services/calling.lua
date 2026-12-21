@@ -28,7 +28,9 @@ end
 
 local function sourceForDevice(deviceId)
     for source, session in pairs(KoraPhone.Sessions.bySource) do
-        if session.deviceId == deviceId then return source end
+        if session.deviceId == deviceId then
+            return source
+        end
     end
 end
 
@@ -55,7 +57,9 @@ local function allocateChannel()
                 break
             end
         end
-        if not used then return candidate end
+        if not used then
+            return candidate
+        end
     end
 end
 
@@ -78,9 +82,13 @@ local function clear(call)
 end
 
 local function finish(call, finalStatus, reason)
-    if not call or terminal[call.status] then return false end
+    if not call or terminal[call.status] then
+        return false
+    end
     local prior = call.status
-    if not KoraPhone.Repositories.Calls.transition(call.id, { prior }, finalStatus, reason) then return false end
+    if not KoraPhone.Repositories.Calls.transition(call.id, { prior }, finalStatus, reason) then
+        return false
+    end
     if prior == 'active' then
         KoraPhone.Integrations.Voice.leave(sourceForDevice(call.callerDeviceId), call.voiceChannel)
         KoraPhone.Integrations.Voice.leave(sourceForDevice(call.calleeDeviceId), call.voiceChannel)
@@ -102,7 +110,9 @@ end
 
 local function activeOwnedCall(source, payload)
     local device, err = KoraPhone.Permissions.requireDevice(source, true)
-    if not device then return nil, nil, err end
+    if not device then
+        return nil, nil, err
+    end
     if type(payload) ~= 'table' or type(payload.id) ~= 'string' or #payload.id < 32 or #payload.id > 40 then
         return nil, nil, PhoneError(PhoneConstants.Errors.INVALID_INPUT, 'Call id is invalid')
     end
@@ -124,24 +134,32 @@ function Calling.start(source, payload)
     local callerSession = KoraPhone.Sessions.bySource[source]
     local callerCitizenId = KoraPhone.GetCitizenId(source)
     local device, deviceError = KoraPhone.Permissions.requireDevice(source)
-    if not device then return deviceError end
+    if not device then
+        return deviceError
+    end
     if not device.cellular then
         return PhoneError(PhoneConstants.Errors.FORBIDDEN, 'An active SIM is required for calls')
     end
     local caller = device
     local number, validationError = PhoneValidation.phoneNumber(type(payload) == 'table' and payload.to)
-    if not number then return PhoneError(PhoneConstants.Errors.INVALID_INPUT, validationError) end
+    if not number then
+        return PhoneError(PhoneConstants.Errors.INVALID_INPUT, validationError)
+    end
     if number == caller.phoneNumber then
         return PhoneError(PhoneConstants.Errors.INVALID_INPUT, 'Cannot call your own number')
     end
-    if Calling.callByDevice[caller.id] then return PhoneError(PhoneConstants.Errors.CONFLICT, 'Already in a call') end
+    if Calling.callByDevice[caller.id] then
+        return PhoneError(PhoneConstants.Errors.CONFLICT, 'Already in a call')
+    end
 
     if not isCurrentCharacter(source, callerCitizenId, callerSession) then
         return PhoneError(PhoneConstants.Errors.CONFLICT, 'Call participant is unavailable')
     end
 
     local callee = KoraPhone.Repositories.Phones.findByNumber(number)
-    if not callee then return PhoneError(PhoneConstants.Errors.NOT_FOUND, 'Number was not found') end
+    if not callee then
+        return PhoneError(PhoneConstants.Errors.NOT_FOUND, 'Number was not found')
+    end
     if not isCurrentCharacter(source, callerCitizenId, callerSession) then
         return PhoneError(PhoneConstants.Errors.CONFLICT, 'Call participant is unavailable')
     end
@@ -151,13 +169,21 @@ function Calling.start(source, payload)
     if not isCurrentCharacter(source, callerCitizenId, callerSession) then
         return PhoneError(PhoneConstants.Errors.CONFLICT, 'Call participant is unavailable')
     end
-    if Calling.callByDevice[caller.id] then return PhoneError(PhoneConstants.Errors.CONFLICT, 'Already in a call') end
-    if Calling.callByDevice[callee.id] then return PhoneError(PhoneConstants.Errors.CONFLICT, 'Number is busy') end
+    if Calling.callByDevice[caller.id] then
+        return PhoneError(PhoneConstants.Errors.CONFLICT, 'Already in a call')
+    end
+    if Calling.callByDevice[callee.id] then
+        return PhoneError(PhoneConstants.Errors.CONFLICT, 'Number is busy')
+    end
     local calleeSource = KoraPhone.Sessions.sourceByNumber(number)
-    if not calleeSource then return PhoneError(PhoneConstants.Errors.NOT_FOUND, 'Number is unavailable') end
+    if not calleeSource then
+        return PhoneError(PhoneConstants.Errors.NOT_FOUND, 'Number is unavailable')
+    end
     local calleeSession = KoraPhone.Sessions.bySource[calleeSource]
     local voiceChannel = allocateChannel()
-    if not voiceChannel then return PhoneError(PhoneConstants.Errors.INTERNAL, 'No call channel is available') end
+    if not voiceChannel then
+        return PhoneError(PhoneConstants.Errors.INTERNAL, 'No call channel is available')
+    end
 
     local call = {
         id = makeId(),
@@ -175,11 +201,15 @@ function Calling.start(source, payload)
     local ok, created = pcall(KoraPhone.Repositories.Calls.create, call)
     if not ok or not created then
         clear(call)
-        if not ok then error(created, 0) end
+        if not ok then
+            error(created, 0)
+        end
         return PhoneError(PhoneConstants.Errors.INTERNAL, 'Unable to create call')
     end
-    if not isCurrentCharacter(source, callerCitizenId, callerSession)
-        or not isCurrentCharacter(calleeSource, calleeSession.citizenId, calleeSession) then
+    if
+        not isCurrentCharacter(source, callerCitizenId, callerSession)
+        or not isCurrentCharacter(calleeSource, calleeSession.citizenId, calleeSession)
+    then
         clear(call)
         KoraPhone.Repositories.Calls.transition(call.id, { 'ringing' }, 'cancelled', 'participant_unavailable')
         return PhoneError(PhoneConstants.Errors.CONFLICT, 'Call participant is unavailable')
@@ -190,14 +220,18 @@ function Calling.start(source, payload)
 
     SetTimeout(ringTimeoutMs, function()
         local current = Calling.activeById[call.id]
-        if current and current.status == 'ringing' then finish(current, 'missed', 'ring_timeout') end
+        if current and current.status == 'ringing' then
+            finish(current, 'missed', 'ring_timeout')
+        end
     end)
     return PhoneResult(publicCall(call, caller.id))
 end
 
 function Calling.accept(source, payload)
     local call, device, err = activeOwnedCall(source, payload)
-    if not call then return err end
+    if not call then
+        return err
+    end
     if device.id ~= call.calleeDeviceId or call.status ~= 'ringing' then
         return PhoneError(PhoneConstants.Errors.CONFLICT, 'Call cannot be accepted')
     end
@@ -222,7 +256,9 @@ end
 
 function Calling.reject(source, payload)
     local call, device, err = activeOwnedCall(source, payload)
-    if not call then return err end
+    if not call then
+        return err
+    end
     if device.id ~= call.calleeDeviceId or call.status ~= 'ringing' then
         return PhoneError(PhoneConstants.Errors.CONFLICT, 'Call cannot be rejected')
     end
@@ -234,7 +270,9 @@ end
 
 function Calling.hangup(source, payload)
     local call, _, err = activeOwnedCall(source, payload)
-    if not call then return err end
+    if not call then
+        return err
+    end
     local finalStatus = call.status == 'ringing' and 'cancelled' or 'ended'
     if not finish(call, finalStatus, 'hangup') then
         return PhoneError(PhoneConstants.Errors.CONFLICT, 'Call changed; try again')
@@ -244,12 +282,19 @@ end
 
 function Calling.history(source, payload)
     local device, err = KoraPhone.Permissions.requireDevice(source)
-    if not device then return err end
+    if not device then
+        return err
+    end
     payload = type(payload) == 'table' and payload or {}
     local limit, validationError = PhoneValidation.integer(
-        payload.limit or Config.Limits.PageSizeDefault, 'limit', 1, Config.Limits.PageSizeMaximum
+        payload.limit or Config.Limits.PageSizeDefault,
+        'limit',
+        1,
+        Config.Limits.PageSizeMaximum
     )
-    if not limit then return PhoneError(PhoneConstants.Errors.INVALID_INPUT, validationError) end
+    if not limit then
+        return PhoneError(PhoneConstants.Errors.INVALID_INPUT, validationError)
+    end
     local cursor = payload.cursor
     if cursor ~= nil and (type(cursor) ~= 'string' or not cursor:match('^[0-9a-fA-F%-]+$') or #cursor ~= 36) then
         return PhoneError(PhoneConstants.Errors.INVALID_INPUT, 'cursor is invalid')
@@ -263,13 +308,19 @@ end
 -- validate it as SDP/ICE, this just checks shape and bounds the size.
 function Calling.videoSignal(source, payload)
     local call, device, err = activeOwnedCall(source, payload)
-    if not call then return err end
-    if call.status ~= 'active' then return PhoneError(PhoneConstants.Errors.CONFLICT, 'Call is not active') end
+    if not call then
+        return err
+    end
+    if call.status ~= 'active' then
+        return PhoneError(PhoneConstants.Errors.CONFLICT, 'Call is not active')
+    end
     if not call.video or not call.video.accepted or payload.epoch ~= call.video.epoch then
         return PhoneError(PhoneConstants.Errors.FORBIDDEN, 'Video has not been accepted')
     end
     local signal, validationError = PhoneContracts.callSignal(payload)
-    if not signal then return PhoneError(PhoneConstants.Errors.INVALID_INPUT, validationError) end
+    if not signal then
+        return PhoneError(PhoneConstants.Errors.INVALID_INPUT, validationError)
+    end
     local targetDeviceId = device.id == call.callerDeviceId and call.calleeDeviceId or call.callerDeviceId
     local targetSource = sourceForDevice(targetDeviceId)
     if not targetSource then
@@ -287,20 +338,28 @@ end
 
 function Calling.videoControl(source, payload)
     local call, device, err = activeOwnedCall(source, payload)
-    if not call then return err end
+    if not call then
+        return err
+    end
     if call.status ~= 'active' or not device.cellular then
         return PhoneError(PhoneConstants.Errors.CONFLICT, 'Call is not active')
     end
     local otherId = device.id == call.callerDeviceId and call.calleeDeviceId or call.callerDeviceId
     local target = sourceForDevice(otherId)
-    if not target then return PhoneError(PhoneConstants.Errors.NOT_FOUND, 'Other participant is unavailable') end
+    if not target then
+        return PhoneError(PhoneConstants.Errors.NOT_FOUND, 'Other participant is unavailable')
+    end
     local action = payload.action
     if action == 'request' then
         if not Config.Calls.Video.Enabled then
             return PhoneError(PhoneConstants.Errors.FORBIDDEN, 'Video is disabled')
         end
-        if call.video and not call.video.accepted and call.video.expires < os.time() then call.video = nil end
-        if call.video then return PhoneError(PhoneConstants.Errors.CONFLICT, 'A video request is already active') end
+        if call.video and not call.video.accepted and call.video.expires < os.time() then
+            call.video = nil
+        end
+        if call.video then
+            return PhoneError(PhoneConstants.Errors.CONFLICT, 'A video request is already active')
+        end
         call.video = {
             requester = device.id,
             expires = os.time() + 30,
@@ -334,7 +393,10 @@ function Calling.videoControl(source, payload)
         if call.video and payload.epoch ~= call.video.epoch then
             return PhoneError(PhoneConstants.Errors.FORBIDDEN, 'Video session changed')
         end
-        local declined = action == 'decline' and call.video and not call.video.accepted and call.video.requester ~= device.id
+        local declined = action == 'decline'
+            and call.video
+            and not call.video.accepted
+            and call.video.requester ~= device.id
         call.video = nil
         if declined then
             -- The requester learns why the invitation went away; the one who declined just closes it.
@@ -352,33 +414,49 @@ end
 function Calling.voiceFailure(source, callId)
     local session = KoraPhone.Sessions.bySource[source]
     local call = type(callId) == 'string' and Calling.activeById[callId] or nil
-    if not session or not participant(call, session.deviceId) or call.status ~= 'active' then return end
+    if not session or not participant(call, session.deviceId) or call.status ~= 'active' then
+        return
+    end
     finish(call, 'ended', 'voice_unavailable')
 end
 
 function Calling.disconnect(source, reason)
     local session = KoraPhone.Sessions.bySource[source]
-    if not session then return end
+    if not session then
+        return
+    end
     local callId = Calling.callByDevice[session.deviceId]
     local call = callId and Calling.activeById[callId]
-    if call then finish(call, call.status == 'ringing' and 'cancelled' or 'ended', reason or 'disconnected') end
+    if call then
+        finish(call, call.status == 'ringing' and 'cancelled' or 'ended', reason or 'disconnected')
+    end
 end
 
 function Calling.disconnectDevice(deviceId, reason, expectedCallId)
     local id = Calling.callByDevice[deviceId]
-    if expectedCallId and id ~= expectedCallId then return end
+    if expectedCallId and id ~= expectedCallId then
+        return
+    end
     local call = id and Calling.activeById[id]
-    if call then finish(call, call.status == 'ringing' and 'cancelled' or 'ended', reason or 'handset_changed') end
+    if call then
+        finish(call, call.status == 'ringing' and 'cancelled' or 'ended', reason or 'handset_changed')
+    end
 end
 
 function Calling.shutdown(reason)
     local ids = {}
-    for id in pairs(Calling.activeById) do ids[#ids + 1] = id end
+    for id in pairs(Calling.activeById) do
+        ids[#ids + 1] = id
+    end
     for _, id in ipairs(ids) do
         local call = Calling.activeById[id]
-        if call then finish(call, call.status == 'ringing' and 'cancelled' or 'ended', reason or 'resource_restart') end
+        if call then
+            finish(call, call.status == 'ringing' and 'cancelled' or 'ended', reason or 'resource_restart')
+        end
     end
-    if Calling.ready then KoraPhone.Repositories.Calls.endUnfinished(reason or 'resource_restart') end
+    if Calling.ready then
+        KoraPhone.Repositories.Calls.endUnfinished(reason or 'resource_restart')
+    end
 end
 
 AddEventHandler('playerDropped', function()
@@ -393,10 +471,14 @@ end)
 -- Schema setup owns recovery; a fixed delay can run before the calls table exists.
 function Calling.initialize()
     local recovered = KoraPhone.Repositories.Calls.endUnfinished('resource_restart')
-    if recovered == nil or recovered == false then error('Call recovery did not finish') end
+    if recovered == nil or recovered == false then
+        error('Call recovery did not finish')
+    end
     Calling.ready = true
 end
 
 AddEventHandler('onResourceStop', function(resource)
-    if resource == GetCurrentResourceName() then Calling.shutdown('resource_restart') end
+    if resource == GetCurrentResourceName() then
+        Calling.shutdown('resource_restart')
+    end
 end)

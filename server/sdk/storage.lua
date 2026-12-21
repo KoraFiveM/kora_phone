@@ -8,22 +8,32 @@ KoraPhone.SDK.Storage = Storage
 
 Storage.LIMITS = { keys = 64, valueBytes = 16 * 1024, totalBytes = 128 * 1024, keyLength = 64 }
 
-local function repo() return KoraPhone.SDK.StorageRepository end
-local function invalid(message) return nil, PhoneError(PhoneConstants.Errors.INVALID_INPUT, message) end
+local function repo()
+    return KoraPhone.SDK.StorageRepository
+end
+local function invalid(message)
+    return nil, PhoneError(PhoneConstants.Errors.INVALID_INPUT, message)
+end
 
 -- Quota checks read usage, then write: two overlapping writes for the same device and app could both
 -- pass the check. Serialise them per (device, app). Outside FiveM (tests) there is nothing to yield on.
 local locks = {}
 local function withLock(deviceId, appId, fn)
-    if not (promise and Citizen and Citizen.Await) then return fn() end
+    if not (promise and Citizen and Citizen.Await) then
+        return fn()
+    end
     local lockKey = ('%s:%s'):format(deviceId, appId)
-    while locks[lockKey] do Citizen.Await(locks[lockKey]) end
+    while locks[lockKey] do
+        Citizen.Await(locks[lockKey])
+    end
     local gate = promise.new()
     locks[lockKey] = gate
     local results = table.pack(pcall(fn))
     locks[lockKey] = nil
     gate:resolve(true)
-    if not results[1] then error(results[2], 0) end
+    if not results[1] then
+        error(results[2], 0)
+    end
     return table.unpack(results, 2, results.n)
 end
 
@@ -32,19 +42,31 @@ function Storage.validKey(key)
 end
 
 function Storage.get(deviceId, appId, key)
-    if not Storage.validKey(key) then return invalid('Invalid storage key') end
+    if not Storage.validKey(key) then
+        return invalid('Invalid storage key')
+    end
     local raw = repo().get(deviceId, appId, key)
-    if raw == nil then return nil end
+    if raw == nil then
+        return nil
+    end
     local ok, decoded = pcall(json.decode, raw)
-    if not ok then return nil end
+    if not ok then
+        return nil
+    end
     return decoded
 end
 
 function Storage.set(deviceId, appId, key, value)
-    if not Storage.validKey(key) then return invalid('Invalid storage key') end
-    if value == nil then return invalid('Storage value is required') end
+    if not Storage.validKey(key) then
+        return invalid('Invalid storage key')
+    end
+    if value == nil then
+        return invalid('Storage value is required')
+    end
     local ok, encoded = pcall(json.encode, value)
-    if not ok or type(encoded) ~= 'string' then return invalid('Storage value must be JSON') end
+    if not ok or type(encoded) ~= 'string' then
+        return invalid('Storage value must be JSON')
+    end
     local limits = Storage.LIMITS
     if #encoded > limits.valueBytes then
         return nil, PhoneError(PhoneConstants.Errors.INVALID_INPUT, 'Storage value exceeds 16 KB')
@@ -67,7 +89,9 @@ function Storage.set(deviceId, appId, key, value)
 end
 
 function Storage.remove(deviceId, appId, key)
-    if not Storage.validKey(key) then return invalid('Invalid storage key') end
+    if not Storage.validKey(key) then
+        return invalid('Invalid storage key')
+    end
     repo().remove(deviceId, appId, key)
     return true
 end

@@ -15,9 +15,13 @@ KoraPhone.SDK.Permissions = Permissions
 function Permissions.gate(source, appId, permission)
     local errors = PhoneConstants.Errors
     local device, err = KoraPhone.Permissions.requireDevice(source)
-    if not device then return nil, nil, err end
+    if not device then
+        return nil, nil, err
+    end
     local app = KoraPhone.SDK.Registry.get(appId)
-    if not app then return nil, nil, PhoneError(errors.NOT_FOUND, 'App is not registered') end
+    if not app then
+        return nil, nil, PhoneError(errors.NOT_FOUND, 'App is not registered')
+    end
     if not KoraPhone.SDK.Install.isInstalled(device, app) then
         return nil, nil, PhoneError(errors.FORBIDDEN, 'App is not installed')
     end

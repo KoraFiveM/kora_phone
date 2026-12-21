@@ -7,7 +7,9 @@ local Handsets = KoraPhone.Repositories.Handsets
 local function enrolledHandset(held, citizenId)
     for _, item in ipairs(held) do
         local handsetId = item.info and item.info.handsetId
-        if handsetId and Handsets.faceEnrolledFor(handsetId, citizenId) then return item end
+        if handsetId and Handsets.faceEnrolledFor(handsetId, citizenId) then
+            return item
+        end
     end
 end
 
@@ -35,10 +37,19 @@ end
 local function provision(src, item)
     local handsetId = H.randomId()
     local created = Handsets.createWithDevice(
-        handsetId, H.citizenId(src), H.placeholderNumber(handsetId), Config.Handsets[item.name])
-    if not created then return nil end
+        handsetId,
+        H.citizenId(src),
+        H.placeholderNumber(handsetId),
+        Config.Handsets[item.name]
+    )
+    if not created then
+        return nil
+    end
     local ok, err = H.inventoryTx(src, {
-        op = 'bindHandset', handsetSlot = item.slot, itemName = item.name, handsetId = handsetId,
+        op = 'bindHandset',
+        handsetSlot = item.slot,
+        itemName = item.name,
+        handsetId = handsetId,
     })
     if not ok then
         local orphan = Handsets.findView(handsetId)
@@ -49,7 +60,9 @@ local function provision(src, item)
 end
 
 local function resolve(src, provisionIfMissing)
-    if not H.ready or not H.citizenId(src) then return nil end
+    if not H.ready or not H.citizenId(src) then
+        return nil
+    end
     local handsetId = H.selected[src]
     local item = handsetId and H.itemFor(src, handsetId)
     if handsetId and not item then
@@ -59,17 +72,25 @@ local function resolve(src, provisionIfMissing)
     if not item then
         item = chooseHandset(src)
         -- Stacked phone items cannot carry per-handset data.
-        if not item or item.amount ~= 1 then return nil end
+        if not item or item.amount ~= 1 then
+            return nil
+        end
         if not (item.info and item.info.handsetId) then
-            if not provisionIfMissing then return nil end
+            if not provisionIfMissing then
+                return nil
+            end
             item = provision(src, item)
-            if not (item and item.info and item.info.handsetId) then return nil end
+            if not (item and item.info and item.info.handsetId) then
+                return nil
+            end
         end
         handsetId = item.info.handsetId
         H.selected[src] = handsetId
     end
     local device = Handsets.findView(handsetId)
-    if not device or device.model ~= Config.Handsets[item.name] then return nil end
+    if not device or device.model ~= Config.Handsets[item.name] then
+        return nil
+    end
     return H.syncSim(src, item, device)
 end
 
@@ -82,16 +103,28 @@ function H.current(src, provisionIfMissing)
     local me = coroutine.running()
     -- Re-entry from inside the running resolution stays refused; a parallel request (apps load several screens at
     -- once) waits for it instead of reading as "no handset".
-    if H.resolving[src] == me then return nil end
+    if H.resolving[src] == me then
+        return nil
+    end
     local deadline = GetGameTimer() + 5000
-    while H.resolving[src] and GetGameTimer() < deadline do Wait(0) end
-    if H.resolving[src] then return nil end
+    while H.resolving[src] and GetGameTimer() < deadline do
+        Wait(0)
+    end
+    if H.resolving[src] then
+        return nil
+    end
     local expectedCharacter = H.citizenId(src)
     H.resolving[src] = me
-    local ok, value = xpcall(function() return resolve(src, provisionIfMissing) end, debug.traceback)
+    local ok, value = xpcall(function()
+        return resolve(src, provisionIfMissing)
+    end, debug.traceback)
     H.resolving[src] = nil
     if not ok then
-        Kora.logging.event('phone.handset_resolution_failed', src, { level = 'error', message = 'Handset resolution failed', error = tostring(value) })
+        Kora.logging.event(
+            'phone.handset_resolution_failed',
+            src,
+            { level = 'error', message = 'Handset resolution failed', error = tostring(value) }
+        )
         return nil
     end
     if value then
@@ -111,7 +144,9 @@ H.operations.select = {
     needsDevice = false,
     run = function(src, payload)
         local item = exports.kora_core:getItemBySlot(src, tonumber(payload.slot) or -1)
-        if not item or not Config.Handsets[item.name] then return H.fail('Handset not found') end
+        if not item or not Config.Handsets[item.name] then
+            return H.fail('Handset not found')
+        end
         H.revoke(src, 'handset_changed')
         H.selected[src] = item.info and item.info.handsetId
         -- Provision the requested slot, not whichever phone happens to be first.
@@ -119,7 +154,9 @@ H.operations.select = {
             H.preferredSlot[src] = tonumber(payload.slot)
             local device = H.current(src, true)
             H.preferredSlot[src] = nil
-            if not device then return H.fail('Could not provision handset') end
+            if not device then
+                return H.fail('Could not provision handset')
+            end
         end
         return PhoneResult({ selected = true })
     end,
@@ -127,8 +164,12 @@ H.operations.select = {
 
 H.operations.reset = {
     run = function(src, _, device)
-        if device.sim then return H.fail('Remove the SIM before resetting for resale') end
-        if not Handsets.factoryReset(device.id, device.handsetId) then return H.fail('Reset failed') end
+        if device.sim then
+            return H.fail('Remove the SIM before resetting for resale')
+        end
+        if not Handsets.factoryReset(device.id, device.handsetId) then
+            return H.fail('Reset failed')
+        end
         H.revoke(src, 'factory_reset')
         return PhoneResult(true)
     end,

@@ -15,7 +15,9 @@ local watchCamera
 local function lookSettings()
     local cfg = Config and Config.Camera or {}
     local mode = cfg.lookMode
-    if mode ~= 'toggle' and mode ~= 'off' then mode = 'hold' end
+    if mode ~= 'toggle' and mode ~= 'off' then
+        mode = 'hold'
+    end
     return mode, cfg.lookKey or 'LMENU', cfg.hint ~= false
 end
 
@@ -44,15 +46,21 @@ end
 local function resetZoom()
     Camera.zoom = zoomSettings()
     Camera.fov, Camera.targetFov = Camera.zoom.fov, Camera.zoom.fov
-    if Camera.handle then SetCamFov(Camera.handle, Camera.fov) end
+    if Camera.handle then
+        SetCamFov(Camera.handle, Camera.fov)
+    end
 end
 
 -- Eases the field of view towards the zoom target; called by the camera loop and a no-op once it gets there.
 local function stepZoom()
     local fov, target = Camera.fov, Camera.targetFov
-    if not Camera.handle or not fov or not target or fov == target then return end
+    if not Camera.handle or not fov or not target or fov == target then
+        return
+    end
     fov = fov + (target - fov) * math.min(1.0, GetFrameTime() * Camera.zoom.speed)
-    if math.abs(target - fov) < 0.05 then fov = target end
+    if math.abs(target - fov) < 0.05 then
+        fov = target
+    end
     Camera.fov = fov
     SetCamFov(Camera.handle, fov)
 end
@@ -84,7 +92,9 @@ local function updateRearCamera(ped)
 end
 
 local function updateCamera()
-    if not Camera.handle then return end
+    if not Camera.handle then
+        return
+    end
     local ped = PlayerPedId()
     if Camera.front then
         updateSelfieCamera(ped)
@@ -95,7 +105,9 @@ end
 
 local function finishMode()
     RenderScriptCams(false, true, 250, true, true)
-    if Camera.handle and DoesCamExist(Camera.handle) then DestroyCam(Camera.handle, false) end
+    if Camera.handle and DoesCamExist(Camera.handle) then
+        DestroyCam(Camera.handle, false)
+    end
     Camera.handle = nil
     Camera.fov, Camera.targetFov, Camera.zoom = nil, nil, nil
     ClearFocus()
@@ -108,11 +120,19 @@ end
 
 function Camera.Open(options)
     options = type(options) == 'table' and options or {}
-    if KoraPhone.State.cameraMode then return true end
+    if KoraPhone.State.cameraMode then
+        return true
+    end
     local ped = Kora.cache.ped()
-    if IsEntityDead(ped) then return false, 'PLAYER_DEAD' end
-    if KoraPhone.UiBlocked and KoraPhone.UiBlocked() then return false, 'UI_BLOCKED' end
-    if KoraPhone.Video and KoraPhone.Video.active then return false, Kora.lang('camera.close_video_first') end
+    if IsEntityDead(ped) then
+        return false, 'PLAYER_DEAD'
+    end
+    if KoraPhone.UiBlocked and KoraPhone.UiBlocked() then
+        return false, 'UI_BLOCKED'
+    end
+    if KoraPhone.Video and KoraPhone.Video.active then
+        return false, Kora.lang('camera.close_video_first')
+    end
     Camera.previousRadar = not IsRadarHidden()
     KoraPhone.State.cameraMode = true
     Camera.front = options.front == true
@@ -136,7 +156,9 @@ function Camera.Open(options)
 end
 
 function Camera.SetFacing(front)
-    if not KoraPhone.State.cameraMode or type(front) ~= 'boolean' then return false end
+    if not KoraPhone.State.cameraMode or type(front) ~= 'boolean' then
+        return false
+    end
     -- Rear and selfie have their own zoom range, so flipping starts the new lens at its default view.
     if front ~= Camera.front then
         Camera.front = front
@@ -148,10 +170,16 @@ end
 
 -- dir 1 zooms in (narrower field of view), -1 zooms out, one step per call.
 function Camera.Zoom(dir)
-    if not KoraPhone.State.cameraMode or not Camera.handle or not Camera.zoom then return false end
-    if dir ~= 1 and dir ~= -1 then return false end
+    if not KoraPhone.State.cameraMode or not Camera.handle or not Camera.zoom then
+        return false
+    end
+    if dir ~= 1 and dir ~= -1 then
+        return false
+    end
     local zoom = Camera.zoom
-    if not zoom.enabled then return false end
+    if not zoom.enabled then
+        return false
+    end
     Camera.targetFov = math.max(zoom.minFov, math.min(zoom.maxFov, (Camera.targetFov or zoom.fov) - dir * zoom.step))
     if not zoom.smooth then
         Camera.fov = Camera.targetFov
@@ -166,9 +194,13 @@ end
 
 -- While the player holds the look key the cursor is released so the mouse aims the camera.
 function Camera.SetLooking(on)
-    if not KoraPhone.State.cameraMode or not Camera.preview or lookSettings() == 'off' then return false end
+    if not KoraPhone.State.cameraMode or not Camera.preview or lookSettings() == 'off' then
+        return false
+    end
     on = on == true
-    if on == Camera.looking then return true end
+    if on == Camera.looking then
+        return true
+    end
     Camera.looking = on
     -- Keep-input stays on for the whole preview so the key mapping still fires while the phone has focus
     -- (NUI focus without keep-input swallows every key). Releasing the cursor is what hands the mouse to the game.
@@ -178,7 +210,9 @@ function Camera.SetLooking(on)
 end
 
 function Camera.Close()
-    if not KoraPhone.State.cameraMode then return end
+    if not KoraPhone.State.cameraMode then
+        return
+    end
     finishMode()
     if KoraPhone.State.open then
         SetNuiFocus(true, true)
@@ -190,24 +224,34 @@ local CAPTURE_TIMEOUT_MS = 30000
 
 -- A broker answers { receipt }, Fivemanage answers { data = { id } }.
 local function receiptFrom(responseBody)
-    if type(responseBody) ~= 'string' or #responseBody > 8192 then return nil end
+    if type(responseBody) ~= 'string' or #responseBody > 8192 then
+        return nil
+    end
     local ok, response = pcall(json.decode, responseBody)
-    if not ok or type(response) ~= 'table' then return nil end
+    if not ok or type(response) ~= 'table' then
+        return nil
+    end
     local receipt = response.receipt or (type(response.data) == 'table' and response.data.id or nil)
     return type(receipt) == 'string' and receipt or nil
 end
 
 function Camera.Capture(done)
     done = done or function() end
-    if not KoraPhone.State.cameraMode then return done({ ok = false, error = 'CAMERA_NOT_OPEN' }) end
+    if not KoraPhone.State.cameraMode then
+        return done({ ok = false, error = 'CAMERA_NOT_OPEN' })
+    end
     local reply, finished = done, false
     done = function(result)
-        if finished then return end
+        if finished then
+            return
+        end
         finished = true
         reply(result)
     end
     Kora.timers.setTimeout(function()
-        if finished then return end
+        if finished then
+            return
+        end
         Camera.Close()
         done({ ok = false, error = { code = 'CAPTURE_TIMEOUT', message = Kora.lang('camera.capture_timeout') } })
     end, CAPTURE_TIMEOUT_MS)
@@ -216,8 +260,12 @@ function Camera.Capture(done)
         -- This is only an upper-bound declaration. The provider verifies the actual size.
         byteSize = 8 * 1024 * 1024,
     }, function(result)
-        if finished then return end
-        if type(result) ~= 'table' or result.ok ~= true then return done(result) end
+        if finished then
+            return
+        end
+        if type(result) ~= 'table' or result.ok ~= true then
+            return done(result)
+        end
         local instruction = result.data and result.data.upload
         if type(instruction) ~= 'table' or type(instruction.token) ~= 'string' then
             return done({ ok = false, error = { code = 'INVALID_UPLOAD_INSTRUCTION' } })
@@ -236,12 +284,15 @@ function Camera.Capture(done)
 
         -- uploadUrl is issued by the server's configured provider. NUI data can
         -- never supply or override it.
-        local started = pcall(Kora.screenshot.requestScreenshotUpload,
+        local started = pcall(
+            Kora.screenshot.requestScreenshotUpload,
             instruction.uploadUrl,
             type(instruction.field) == 'string' and instruction.field or 'file',
             { encoding = 'jpg', quality = 0.90 },
             function(responseBody)
-                if finished then return end
+                if finished then
+                    return
+                end
                 local receipt = receiptFrom(responseBody)
                 if not receipt then
                     return done({ ok = false, error = { code = 'UPLOAD_FAILED' } })
@@ -260,7 +311,9 @@ function Camera.Capture(done)
 end
 
 function Camera.Cleanup()
-    if KoraPhone.State.cameraMode or Camera.handle then finishMode() end
+    if KoraPhone.State.cameraMode or Camera.handle then
+        finishMode()
+    end
 end
 
 function Camera.MicSettings()
@@ -274,7 +327,9 @@ local TALK_POLL_MS = 100
 
 local function stopTalkWatch()
     Camera.recording = false
-    if Camera.talkTimer then Kora.timers.clearInterval(Camera.talkTimer) end
+    if Camera.talkTimer then
+        Kora.timers.clearInterval(Camera.talkTimer)
+    end
     Camera.talkTimer = nil
 end
 
@@ -284,10 +339,14 @@ function Camera.SetRecording(active)
         stopTalkWatch()
         return false
     end
-    if Camera.talkTimer then return true end
+    if Camera.talkTimer then
+        return true
+    end
     local last
     Camera.talkTimer = Kora.timers.setInterval(function()
-        if not Camera.recording or not KoraPhone.State.cameraMode then return stopTalkWatch() end
+        if not Camera.recording or not KoraPhone.State.cameraMode then
+            return stopTalkWatch()
+        end
         local talking = NetworkIsPlayerTalking(PlayerId()) == true
         if talking ~= last then
             last = talking
@@ -298,14 +357,25 @@ function Camera.SetRecording(active)
 end
 
 -- The help line shown on the Camera screen (nil when it is turned off); sent with camera:open and on every aim change.
-local KEY_NAMES = { LMENU = 'Left Alt', RMENU = 'Right Alt', LSHIFT = 'Left Shift', RSHIFT = 'Right Shift', LCONTROL = 'Left Ctrl', RCONTROL = 'Right Ctrl' }
+local KEY_NAMES = {
+    LMENU = 'Left Alt',
+    RMENU = 'Right Alt',
+    LSHIFT = 'Left Shift',
+    RSHIFT = 'Right Shift',
+    LCONTROL = 'Left Ctrl',
+    RCONTROL = 'Right Ctrl',
+}
 
 function Camera.Hint()
     local mode, key, hint = lookSettings()
-    if not hint or not Camera.preview or mode == 'off' then return nil end
+    if not hint or not Camera.preview or mode == 'off' then
+        return nil
+    end
     key = KEY_NAMES[key] or key
     local text = Camera.looking and Kora.lang('camera.hint_aiming', key) or Kora.lang('camera.hint_hold', key)
-    if Camera.zoom and Camera.zoom.enabled then text = text .. Kora.lang('camera.hint_zoom') end
+    if Camera.zoom and Camera.zoom.enabled then
+        text = text .. Kora.lang('camera.hint_zoom')
+    end
     return text
 end
 
@@ -321,7 +391,9 @@ do
                 Camera.SetLooking(mode == 'toggle' and not Camera.looking or true)
             end,
             onReleased = function()
-                if mode == 'hold' then Camera.SetLooking(false) end
+                if mode == 'hold' then
+                    Camera.SetLooking(false)
+                end
             end,
         })
     end
@@ -339,17 +411,25 @@ local WHEEL_DOWN = { 242, 14, 16 }
 
 local function wheelPressed(controls)
     for i = 1, #controls do
-        if IsDisabledControlJustPressed(0, controls[i]) then return true end
+        if IsDisabledControlJustPressed(0, controls[i]) then
+            return true
+        end
     end
     return false
 end
 
 local function wheelDirection()
-    if wheelPressed(WHEEL_UP) then return 1 end
-    if wheelPressed(WHEEL_DOWN) then return -1 end
+    if wheelPressed(WHEEL_UP) then
+        return 1
+    end
+    if wheelPressed(WHEEL_DOWN) then
+        return -1
+    end
 end
 function watchCamera()
-    if watching then return end
+    if watching then
+        return
+    end
     watching = true
     CreateThread(function()
         while KoraPhone.State and KoraPhone.State.cameraMode do
@@ -358,19 +438,29 @@ function watchCamera()
             stepZoom()
             -- The wheel zooms instead of cycling weapons. While the phone cursor is up the NUI receives the wheel
             -- and forwards it (camera:zoom), so the game-side wheel is only read while the game has the mouse.
-            for i = 1, #wheelControls do DisableControlAction(0, wheelControls[i], true) end
+            for i = 1, #wheelControls do
+                DisableControlAction(0, wheelControls[i], true)
+            end
             if not Camera.preview or Camera.looking then
                 local dir = wheelDirection()
-                if dir then Camera.Zoom(dir) end
+                if dir then
+                    Camera.Zoom(dir)
+                end
             end
             -- With the phone cursor up the view is frozen: keep-input would otherwise let the mouse rotate the
             -- camera while the player is trying to reach the capture button. Only the look key unfreezes it.
             if Camera.preview and not Camera.looking then
-                for control = 1, 6 do DisableControlAction(0, control, true) end
+                for control = 1, 6 do
+                    DisableControlAction(0, control, true)
+                end
             end
-            for i = 1, #blockedControls do DisableControlAction(0, blockedControls[i], true) end
+            for i = 1, #blockedControls do
+                DisableControlAction(0, blockedControls[i], true)
+            end
             HideHudAndRadarThisFrame()
-            if IsControlJustReleased(0, 177) then Camera.Close() end
+            if IsControlJustReleased(0, 177) then
+                Camera.Close()
+            end
         end
         watching = false
     end)
@@ -378,7 +468,9 @@ end
 
 -- NUI focus is released by the engine on stop; this also drops the scripted camera and keep-input flag.
 AddEventHandler('onResourceStop', function(resource)
-    if resource ~= GetCurrentResourceName() then return end
+    if resource ~= GetCurrentResourceName() then
+        return
+    end
     if KoraPhone.State.cameraMode or Camera.handle then
         finishMode()
         SetNuiFocus(false, false)

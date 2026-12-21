@@ -12,14 +12,17 @@ local CLEAR_PIN_FIELDS = [[
 ---@param handsetId string
 ---@return table|nil
 function Handsets.findView(handsetId)
-    return Db.row([[
+    return Db.row(
+        [[
         SELECT d.id, d.owner_citizenid AS ownerCitizenId, d.phone_number AS phoneNumber,
                CAST(d.settings_json AS CHAR) AS settingsJson, d.label,
                (d.pin_hash IS NOT NULL OR h.pin_kdf IS NOT NULL) AS hasPin,
                h.id AS handsetId, h.model, h.account_id AS accountId, h.face_citizenid AS faceCitizenId,
                h.pin_kdf AS pinKdf, h.is_reset AS isReset, h.cloud_revision AS cloudRevision
         FROM phone_handsets h JOIN phone_devices d ON d.id = h.device_id WHERE h.id = ?
-    ]], { handsetId })
+    ]],
+        { handsetId }
+    )
 end
 
 ---True when this character enrolled Face ID on the handset.
@@ -27,7 +30,8 @@ end
 ---@param citizenId string
 ---@return boolean
 function Handsets.faceEnrolledFor(handsetId, citizenId)
-    return Db.row('SELECT 1 AS ok FROM phone_handsets WHERE id = ? AND face_citizenid = ?', { handsetId, citizenId }) ~= nil
+    return Db.row('SELECT 1 AS ok FROM phone_handsets WHERE id = ? AND face_citizenid = ?', { handsetId, citizenId })
+        ~= nil
 end
 
 ---Creates a handset and its device together. The device carries a sentinel number until a SIM is inserted.
@@ -86,7 +90,8 @@ end
 ---@param deviceId integer
 ---@return integer
 function Handsets.contentCount(deviceId)
-    return Db.number([[
+    return Db.number(
+        [[
         SELECT
             (SELECT COUNT(*) FROM phone_contacts WHERE owner_device_id = ?) +
             (SELECT COUNT(*) FROM phone_items WHERE device_id = ?) +
@@ -95,7 +100,9 @@ function Handsets.contentCount(deviceId)
             (SELECT COUNT(*) FROM phone_gallery_links WHERE device_id = ?) +
             (SELECT COUNT(*) FROM phone_calls c WHERE (c.caller_device_id = ? OR c.callee_device_id = ?)
                 AND NOT EXISTS(SELECT 1 FROM phone_call_hidden h WHERE h.device_id = ? AND h.call_id = c.id))
-    ]], { deviceId, deviceId, deviceId, deviceId, deviceId, deviceId, deviceId, deviceId })
+    ]],
+        { deviceId, deviceId, deviceId, deviceId, deviceId, deviceId, deviceId, deviceId }
+    )
 end
 
 ---Factory reset: wipes the device content, PIN, Face ID and cloud link in one transaction.

@@ -37,11 +37,14 @@ end
 ---@param operationKey string
 ---@return table|nil row `{ id, senderDeviceId, recipientDeviceId, amount, createdAt }`
 function Transactions.findByKey(operationKey)
-    return Kora.sql.single([[
+    return Kora.sql.single(
+        [[
         SELECT id, sender_device_id AS senderDeviceId, recipient_device_id AS recipientDeviceId,
                amount, UNIX_TIMESTAMP(created_at) AS createdAt
         FROM phone_bank_history WHERE operation_key = ? LIMIT 1
-    ]], { operationKey })
+    ]],
+        { operationKey }
+    )
 end
 
 Transactions.public = publicRow
@@ -66,7 +69,9 @@ function Transactions.listForDevice(deviceId, page)
         ORDER BY t.id DESC LIMIT ?
     ]], params)
     local hasMore = #rows > limit
-    if hasMore then rows[#rows] = nil end
+    if hasMore then
+        rows[#rows] = nil
+    end
     local items = {}
     for index, item in ipairs(rows) do
         local outgoing = tonumber(item.senderDeviceId) == tonumber(deviceId)

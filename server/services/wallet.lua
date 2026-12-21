@@ -8,7 +8,9 @@ local GENDERS = { [0] = 'Male', [1] = 'Female' }
 local function card(source)
     local player = KoraPhone.GetPlayer(source)
     local pd = player
-    if not pd or not pd.charinfo then return nil end
+    if not pd or not pd.charinfo then
+        return nil
+    end
     local held = pd.metadata and pd.metadata.licences or {}
     local licences = {}
     for _, item in ipairs(Config.Server.Wallet.Licences) do
@@ -28,9 +30,13 @@ end
 
 function Wallet.get(source)
     local device, err = KoraPhone.Permissions.requireDevice(source)
-    if not device then return err end
+    if not device then
+        return err
+    end
     local mine = card(source)
-    if not mine then return PhoneError(PhoneConstants.Errors.UNAUTHORIZED, 'Character is not loaded') end
+    if not mine then
+        return PhoneError(PhoneConstants.Errors.UNAUTHORIZED, 'Character is not loaded')
+    end
     return PhoneResult(mine)
 end
 
@@ -38,9 +44,13 @@ end
 -- The distance check uses server-side ped positions, so a client cannot claim to be nearby.
 function Wallet.show(source)
     local device, err = KoraPhone.Permissions.requireDevice(source)
-    if not device then return err end
+    if not device then
+        return err
+    end
     local mine = card(source)
-    if not mine then return PhoneError(PhoneConstants.Errors.UNAUTHORIZED, 'Character is not loaded') end
+    if not mine then
+        return PhoneError(PhoneConstants.Errors.UNAUTHORIZED, 'Character is not loaded')
+    end
     local nearest = Kora.closest.player(source, nil, Config.Server.Wallet.ShowDistance).id
     if not nearest or not KoraPhone.GetPlayer(nearest) then
         return PhoneError(PhoneConstants.Errors.NOT_FOUND, 'No one is close enough')

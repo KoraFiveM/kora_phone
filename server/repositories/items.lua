@@ -17,17 +17,19 @@ function Items.exists(deviceId, kind, key)
 end
 
 function Items.count(deviceId, kind)
-    return tonumber(Kora.sql.scalar(
-        'SELECT COUNT(*) FROM phone_items WHERE device_id = ? AND kind = ?',
-        { deviceId, kind }
-    )) or 0
+    return tonumber(
+        Kora.sql.scalar('SELECT COUNT(*) FROM phone_items WHERE device_id = ? AND kind = ?', { deviceId, kind })
+    ) or 0
 end
 
 function Items.upsert(deviceId, kind, key, payloadJson)
-    return Kora.sql.update([[
+    return Kora.sql.update(
+        [[
         INSERT INTO phone_items (device_id, kind, item_key, payload) VALUES (?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE payload = VALUES(payload)
-    ]], { deviceId, kind, key, payloadJson }) ~= nil
+    ]],
+        { deviceId, kind, key, payloadJson }
+    ) ~= nil
 end
 
 function Items.remove(deviceId, kind, key)

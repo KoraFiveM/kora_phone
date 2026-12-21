@@ -3,7 +3,6 @@ KoraPhone = KoraPhone or {}
 -- Lets other resources add installable apps to the phone: a native export, plus
 -- alias exports that answer the same calls other FiveM phone scripts use, so an
 -- addon app already written for one of them can register here unmodified.
---
 -- Verified against each project's own docs/source (lb-phone: docs.lbscripts.com;
 -- sd-phone: docs.samueldev.shop; 17mov_Phone: 17movement-net/17mov_Phone_app_boilerplate;
 -- YSeries: teamsgg.dev; High Phone: high-phone/app-templates). This reproduces
@@ -30,7 +29,9 @@ local sendMessage = Registry.sendMessage
 -- this phone already uses; it will not appear as a custom-app notification in the shade,
 -- since that needs the app's own icon/tap-through, which isn't built.
 local function sendNotification(data)
-    if type(data) ~= 'table' then return false end
+    if type(data) ~= 'table' then
+        return false
+    end
     local title = type(data.title) == 'string' and data.title or 'Notification'
     local body = type(data.content) == 'string' and data.content or (type(data.body) == 'string' and data.body or '')
     return KoraPhone.Notifications.Native(title, body, false)
@@ -48,15 +49,25 @@ exports('SendAppMessage', sendMessage)
 -- without the addon changing a line -- the same trick sd-phone and sky_phone
 -- use to inherit the lb-phone app ecosystem.
 local function alias(resource, name, handler)
-    AddEventHandler(('__cfx_export_%s_%s'):format(resource, name), function(setCB) setCB(handler) end)
+    AddEventHandler(('__cfx_export_%s_%s'):format(resource, name), function(setCB)
+        setCB(handler)
+    end)
 end
 
 -- lb-phone (docs.lbscripts.com/phone/exports/client-exports)
 alias('lb-phone', 'AddCustomApp', function(app)
     return register(type(app) == 'table' and {
-        identifier = app.identifier, name = app.name, description = app.description, ui = app.ui,
-        icon = app.icon, defaultApp = app.defaultApp, price = app.price,
-        onOpen = app.onOpen, onClose = app.onClose, onInstall = app.onInstall, onDelete = app.onDelete,
+        identifier = app.identifier,
+        name = app.name,
+        description = app.description,
+        ui = app.ui,
+        icon = app.icon,
+        defaultApp = app.defaultApp,
+        price = app.price,
+        onOpen = app.onOpen,
+        onClose = app.onClose,
+        onInstall = app.onInstall,
+        onDelete = app.onDelete,
     } or nil)
 end)
 alias('lb-phone', 'RemoveCustomApp', unregister)
@@ -66,9 +77,16 @@ alias('lb-phone', 'SendNotification', sendNotification)
 -- sd-phone (docs.samueldev.shop/resources/phone/custom-apps)
 alias('sd-phone', 'addCustomApp', function(app)
     return register(type(app) == 'table' and {
-        identifier = app.identifier, name = app.name, description = app.description, ui = app.ui,
-        icon = app.icon, defaultApp = app.defaultApp, job = app.job,
-        onOpen = app.onOpen, onClose = app.onClose, onDelete = app.onDelete,
+        identifier = app.identifier,
+        name = app.name,
+        description = app.description,
+        ui = app.ui,
+        icon = app.icon,
+        defaultApp = app.defaultApp,
+        job = app.job,
+        onOpen = app.onOpen,
+        onClose = app.onClose,
+        onDelete = app.onDelete,
     } or nil)
 end)
 alias('sd-phone', 'removeCustomApp', unregister)
@@ -77,9 +95,14 @@ alias('sd-phone', 'sendCustomAppMessage', sendMessage)
 -- 17mov_Phone (17movement-net/17mov_Phone_app_boilerplate, client/main.lua)
 alias('17mov_Phone', 'AddApplication', function(app)
     return register(type(app) == 'table' and {
-        identifier = app.name, name = app.label, description = app.description,
-        ui = app.ui, icon = app.icon, defaultApp = app.default == true or app.preInstalled == true,
-        resource = app.resourceName, job = app.job,
+        identifier = app.name,
+        name = app.label,
+        description = app.description,
+        ui = app.ui,
+        icon = app.icon,
+        defaultApp = app.default == true or app.preInstalled == true,
+        resource = app.resourceName,
+        job = app.job,
     } or nil)
 end)
 alias('17mov_Phone', 'RemoveApplication', unregister)
@@ -88,8 +111,12 @@ alias('17mov_Phone', 'SendAppMessage', sendMessage)
 -- YSeries (teamsgg.dev/docs/paid-scripts/phone)
 alias('yseries', 'AddCustomApp', function(app)
     return register(type(app) == 'table' and {
-        identifier = app.key, name = app.name, description = app.description,
-        ui = app.ui, icon = app.icon, defaultApp = app.defaultApp,
+        identifier = app.key,
+        name = app.name,
+        description = app.description,
+        ui = app.ui,
+        icon = app.icon,
+        defaultApp = app.defaultApp,
     } or nil)
 end)
 alias('yseries', 'RemoveCustomApp', unregister)
@@ -100,7 +127,9 @@ alias('yseries', 'SendAppMessage', sendMessage)
 -- exactly like this, with the identifier as its own argument and the label/
 -- description keyed by locale.
 alias('high-phone', 'addApplication', function(identifier, app, locale)
-    if type(app) ~= 'table' then return false, 'INVALID_APP' end
+    if type(app) ~= 'table' then
+        return false, 'INVALID_APP'
+    end
     local strings = type(locale) == 'table' and (locale.en or select(2, next(locale) or nil)) or nil
     return register({
         identifier = identifier,

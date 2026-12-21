@@ -1,5 +1,4 @@
 -- kora_phone configuration, part 3 of 4 (client realm).
---
 -- Client-only settings (Config.Client, Config.Camera, Config.Animation) are declared with scope = 'client'
 -- in config/shared.lua so the server can validate and persist them. This file is where client-side reactions
 -- to live changes belong (Kora.config.onChange('Camera.zoom.step', function(value, previous) ... end)).

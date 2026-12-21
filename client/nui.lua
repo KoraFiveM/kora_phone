@@ -34,12 +34,16 @@ local function failure(code, message)
 end
 
 local function stringField(value, maxLength)
-    if type(value) ~= 'string' then return nil end
+    if type(value) ~= 'string' then
+        return nil
+    end
     return value:sub(1, maxLength)
 end
 
 local function safeReply(reply, result)
-    if type(result) ~= 'table' then result = { ok = false, error = 'INVALID_SERVER_RESPONSE' } end
+    if type(result) ~= 'table' then
+        result = { ok = false, error = 'INVALID_SERVER_RESPONSE' }
+    end
     reply(result)
 end
 
@@ -58,7 +62,9 @@ for _, entry in ipairs(KoraPhone.Routes) do
     KoraPhone.RegisterNui(entry.nui, function(data, reply)
         KoraPhone.ServerCallback(entry.server, data, function(result)
             -- The UI's own bootstrap carries the held handset's model, which picks the in-hand prop.
-            if entry.nui == 'bootstrap' and type(result) == 'table' and result.ok then KoraPhone.State.initialData = result.data end
+            if entry.nui == 'bootstrap' and type(result) == 'table' and result.ok then
+                KoraPhone.State.initialData = result.data
+            end
             safeReply(reply, result)
         end)
     end)
@@ -115,7 +121,9 @@ route('camera:close', function()
 end)
 
 KoraPhone.RegisterNui('camera:capture', function(_, reply)
-    KoraPhone.Camera.Capture(function(result) safeReply(reply, result) end)
+    KoraPhone.Camera.Capture(function(result)
+        safeReply(reply, result)
+    end)
 end)
 
 route('customList', function()
@@ -138,16 +146,24 @@ local function locationLabel(at)
     local street = GetStreetNameFromHashKey((GetStreetNameAtCoord(at.x, at.y, at.z)))
     local zone = GetLabelText(GetNameOfZone(at.x, at.y, at.z))
     local hasStreet, hasZone = street ~= '', zone ~= 'NULL'
-    if hasStreet and hasZone then return street .. ', ' .. zone end
-    if hasStreet then return street end
-    if hasZone then return zone end
+    if hasStreet and hasZone then
+        return street .. ', ' .. zone
+    end
+    if hasStreet then
+        return street
+    end
+    if hasZone then
+        return zone
+    end
     return Kora.lang('notify.shared_location')
 end
 
 -- The game's current waypoint (blip sprite 8) feeds the Maps app's pin.
 local function currentWaypoint()
     local blip = GetFirstBlipInfoId(8)
-    if not DoesBlipExist(blip) then return nil end
+    if not DoesBlipExist(blip) then
+        return nil
+    end
     local at = GetBlipInfoIdCoord(blip)
     return { x = math.floor(at.x + 0.5), y = math.floor(at.y + 0.5) }
 end
@@ -189,14 +205,29 @@ end)
 
 -- Weather comes straight from the game, so it matches whatever weather script the server runs.
 local WEATHER = {
-    'EXTRASUNNY', 'CLEAR', 'CLOUDS', 'SMOG', 'FOGGY', 'OVERCAST', 'RAIN', 'THUNDER',
-    'CLEARING', 'NEUTRAL', 'SNOW', 'BLIZZARD', 'SNOWLIGHT', 'XMAS', 'HALLOWEEN',
+    'EXTRASUNNY',
+    'CLEAR',
+    'CLOUDS',
+    'SMOG',
+    'FOGGY',
+    'OVERCAST',
+    'RAIN',
+    'THUNDER',
+    'CLEARING',
+    'NEUTRAL',
+    'SNOW',
+    'BLIZZARD',
+    'SNOWLIGHT',
+    'XMAS',
+    'HALLOWEEN',
 }
 
 local function currentWeather()
     local current = GetPrevWeatherTypeHashName() & 0xFFFFFFFF
     for _, name in ipairs(WEATHER) do
-        if (GetHashKey(name) & 0xFFFFFFFF) == current then return name end
+        if (GetHashKey(name) & 0xFFFFFFFF) == current then
+            return name
+        end
     end
     return 'CLEAR'
 end
