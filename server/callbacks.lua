@@ -208,7 +208,7 @@ for _, key in ipairs({
 end
 
 
--- Lets the client tell a downed player with no phone item apart from one who simply cannot use it right now.
+-- Lets the client tell a downed player with no phone item apart from one who cannot use it right now.
 Kora.callback.register(PREFIX .. 'hasPhone', function(source)
     return KoraPhone.HasPhone(source) == true
 end)

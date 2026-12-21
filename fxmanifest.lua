@@ -1,11 +1,10 @@
 fx_version 'cerulean'
 game 'gta5'
-dependency 'kora_lib'
 
 name 'kora_phone'
 author 'Kora Team'
 description 'Server-authoritative Kora phone'
-version '0.0.1-dev.4'
+version '1.0.0'
 
 lua54 'yes'
 
@@ -138,7 +137,4 @@ provide '17mov_Phone'
 provide 'yseries'
 provide 'high-phone'
 
--- kora_qa: Gherkin test scenarios (converted legacy tests), see [kora]/kora_qa/README.md
-qa_feature 'tests/*.feature'
-
-server_script 'kora_versioncheck.lua'
+server_script 'server/kora_versioncheck.lua'
